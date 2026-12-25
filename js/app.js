@@ -1,13 +1,13 @@
 /* Mi Cultivo: interfaz. Los cálculos están en nucleo.js y dron.js; las consultas, en datos.js. */
 (function(){
 'use strict';
-const MC = window.MC, L = window.L, VERSION = '1.0.0', URL_APP = 'https://lucianomejia.github.io/mi-cultivo/';
+const MC = window.MC, L = window.L, VERSION = '1.0.1', URL_APP = 'https://lucianomejia.github.io/mi-cultivo/';
 const $ = id => document.getElementById(id), num = MC.num, fecha = MC.fecha;
 const EN_MARCO = window.self !== window.top; // vista previa: sin red ni descargas
 const CICLO = { cana: 390, cilantro: 55, cimarron: 90, citricos: 365, papaya: 300, maracuya: 240, otro: 180 };
 const VENTANA = { cana: [152, 213] }; // caña: de 5 a 7 meses, como en CaneYield
 const ventana = c => VENTANA[c] || [Math.round(CICLO[c] * .4), Math.round(CICLO[c] * .7)];
-const NOVEDADES = [{ v: '1.0.0', f: '25 dic 2026', l: ['Dibuja un lote y consulta su NDVI con Sentinel-2 y el radar de Sentinel-1.', 'Zonas atípicas para revisar en campo, con su ubicación.', 'Agua que gasta el cultivo y cuándo regar, con clima y pronóstico.', 'Fotos de dron: cobertura, surcos y despoblación.', 'Estimación de cosecha entrenada con tus propios registros.'] }];
+const NOVEDADES = [{ v: '1.0.1', f: '25 dic 2026', l: ['Botón «Marcar lote» siempre a la vista: busca tu finca en el mapa y toca las esquinas.', 'Toca el primer punto para cerrar el lote.'] }, { v: '1.0.0', f: '25 dic 2026', l: ['Dibuja un lote y consulta su NDVI con Sentinel-2 y el radar de Sentinel-1.', 'Zonas atípicas para revisar en campo, con su ubicación.', 'Agua que gasta el cultivo y cuándo regar, con clima y pronóstico.', 'Fotos de dron: cobertura, surcos y despoblación.', 'Estimación de cosecha entrenada con tus propios registros.'] }];
 
 /* ---------- Utilidades de interfaz ---------- */
 function h(tag, p, ...hijos){ const e = document.createElement(tag); for(const k in p || {}){ const v = p[k]; if(v === undefined || v === null || v === false) continue; if(k === 'on') for(const n in v) e.addEventListener(n, v[n]); else if(k === 'class') e.className = v; else if(k === 'value') e.value = v; else e.setAttribute(k, v === true ? '' : v); } e.append(...hijos.flat().filter(x => x !== null && x !== undefined && x !== false)); return e; }
@@ -273,15 +273,16 @@ function simular(){ const l = lote(), az = MC.azar(21), g = () => (az() + az() +
 /* ---------- Lotes ---------- */
 function menuLotes(){
   $('lotesPop').replaceChildren(h('h4', {}, 'Tus lotes'), ...S.lotes.map(l => h('button', { type: 'button', class: 'item' + (l.id === S.activo ? ' on' : ''), role: 'menuitem', on: { click: () => { cerrarPops(); activar(l.id); } } }, ico('lote'), h('span', {}, l.nombre, h('small', {}, MC.CULTIVOS[l.cultivo].n + ', ' + num(MC.areaHa(l.anillo), 1) + ' ha')))), h('hr'),
-    h('button', { type: 'button', class: 'item', role: 'menuitem', on: { click: () => { cerrarPops(); dibujar(); } } }, ico('mas'), h('span', {}, 'Dibujar un lote')), h('button', { type: 'button', class: 'item', role: 'menuitem', on: { click: () => { cerrarPops(); $('archLote').click(); } } }, ico('subir'), h('span', {}, 'Importar GeoJSON o KML')),
+    h('button', { type: 'button', class: 'item', role: 'menuitem', on: { click: () => { cerrarPops(); dibujar(); } } }, ico('mas'), h('span', {}, 'Marcar un lote en el mapa')), h('button', { type: 'button', class: 'item', role: 'menuitem', on: { click: () => { cerrarPops(); $('archLote').click(); } } }, ico('subir'), h('span', {}, 'Importar GeoJSON o KML')),
     S.lotes.some(l => l.id === EJ) ? '' : h('button', { type: 'button', class: 'item', role: 'menuitem', on: { click: () => { S.lotes.push(loteEjemplo()); cerrarPops(); activar(EJ); } } }, ico('lote'), h('span', {}, 'Recuperar el ejemplo')));
 }
 let dib = null;
 function dibujar(l){
-  if(dib) terminarDibujo(); document.body.classList.add('dibujando'); pintarRaster(null); gZonas.clearLayers(); const g = L.layerGroup().addTo(mapa); dib = { l, p: l ? l.anillo.map(q => [...q]) : [], g }; $('dibujo').hidden = false; dibujarPuntos(); if(l) verLote(); }
+  if(dib) terminarDibujo(); document.body.classList.add('dibujando'); pintarRaster(null); gZonas.clearLayers(); const g = L.layerGroup().addTo(mapa); dib = { l, p: l ? l.anillo.map(q => [...q]) : [], g }; $('dibujo').hidden = false; dibujarPuntos(); if(l) verLote(); else if(EN_MARCO) aviso('En la vista previa solo se ve el mapa alrededor del ejemplo.'); }
+$('marcarBtn').onclick = () => { cerrarPops(); dibujar(); };
 function dibujarPuntos(){ const { p, g } = dib; g.clearLayers(); const linea = L.polygon(aL(p), { color: '#fff', weight: 2.5, fillColor: '#0071E3', fillOpacity: .22, interactive: false }).addTo(g);
-  p.forEach((q, i) => L.marker([q[1], q[0]], { draggable: true, icon: L.divIcon({ className: 'vertice' }) }).on('drag', e => { p[i] = [e.latlng.lng, e.latlng.lat]; linea.setLatLngs(aL(p)); textoDib(); }).addTo(g)); textoDib(); }
-function textoDib(){ const { p } = dib, a = MC.areaHa(p), cruza = p.length > 3 && MC.seCruza(p); $('dibTexto').textContent = p.length < 3 ? (p.length ? 'Faltan ' + (3 - p.length) + (p.length === 2 ? ' punto' : ' puntos') : 'Toca las esquinas del lote') : cruza ? 'Los bordes se cruzan' : a > 1500 ? 'Máximo 1.500 ha' : num(a, a < 10 ? 2 : 1) + ' ha'; $('dibListo').disabled = p.length < 3 || cruza || a > 1500 || a < .01; $('dibDeshacer').disabled = !p.length; }
+  p.forEach((q, i) => L.marker([q[1], q[0]], { draggable: true, icon: L.divIcon({ className: 'vertice' }) }).on('drag', e => { p[i] = [e.latlng.lng, e.latlng.lat]; linea.setLatLngs(aL(p)); textoDib(); }).on('click', () => { if(i === 0 && !$('dibListo').disabled) $('dibListo').click(); }).addTo(g)); textoDib(); }
+function textoDib(){ const { p } = dib, a = MC.areaHa(p), cruza = p.length > 3 && MC.seCruza(p); $('dibTexto').textContent = p.length < 3 ? (p.length ? 'Faltan ' + (3 - p.length) + (p.length === 2 ? ' punto' : ' puntos') : 'Mueve el mapa hasta tu finca y toca las esquinas') : cruza ? 'Los bordes se cruzan' : a > 1500 ? 'Máximo 1.500 ha' : num(a, a < 10 ? 2 : 1) + ' ha'; $('dibListo').disabled = p.length < 3 || cruza || a > 1500 || a < .01; $('dibDeshacer').disabled = !p.length; }
 mapa.on('click', e => { cerrarPops(); if(!dib || dib.p.length >= 200) return; dib.p.push([+e.latlng.lng.toFixed(6), +e.latlng.lat.toFixed(6)]); dibujarPuntos(); });
 function terminarDibujo(){ if(!dib) return; dib.g.remove(); dib = null; $('dibujo').hidden = true; document.body.classList.remove('dibujando'); pintarCapa(); }
 $('dibDeshacer').onclick = () => { dib.p.pop(); dibujarPuntos(); }; $('dibCancelar').onclick = () => { terminarDibujo(); verLote(); };
