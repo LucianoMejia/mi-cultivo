@@ -1,13 +1,13 @@
 /* Mi Cultivo: interfaz. Los cálculos están en nucleo.js y dron.js; las consultas, en datos.js. */
 (function(){
 'use strict';
-const MC = window.MC, L = window.L, VERSION = '1.3.0', URL_APP = 'https://lucianomejia.github.io/mi-cultivo/';
+const MC = window.MC, L = window.L, VERSION = '1.3.1', URL_APP = 'https://lucianomejia.github.io/mi-cultivo/';
 const $ = id => document.getElementById(id), num = MC.num, fecha = MC.fecha;
 const EN_MARCO = window.self !== window.top; // vista previa: sin red ni descargas
 const CICLO = { cana: 390, cilantro: 55, cimarron: 90, citricos: 365, papaya: 300, maracuya: 240, otro: 180 };
 const VENTANA = { cana: [152, 213] }; // caña: de 5 a 7 meses, como en CaneYield
 const ventana = c => VENTANA[c] || [Math.round(CICLO[c] * .4), Math.round(CICLO[c] * .7)];
-const NOVEDADES = [{ v: '1.3.0', f: '25 dic 2026', l: ['En la capa Foto cambia toda la imagen del satélite con la fecha, no solo el interior del lote.', '«Resaltar cambios» ajusta los colores del NDVI a tu lote.', 'Compara dos capas, fechas o satélites con una cortina sobre el mapa: bandas de Sentinel-2, radar de Sentinel-1 y Landsat.'] }, { v: '1.2.0', f: '25 dic 2026', l: ['Reproduce la serie: mira cómo cambia tu lote imagen por imagen, detenla cuando quieras y elige la velocidad.', 'Arrastra la barra de tiempo para ir a cualquier fecha.', 'Compartir abre directamente el menú de tu dispositivo, o copia el enlace si no lo hay.', 'La imagen de tu lote está en Menú, Compartir este lote.'] }, { v: '1.1.0', f: '25 dic 2026', l: ['Instala Mi Cultivo como app en el celular o el computador.', 'Comparte tu lote como imagen, con su mapa, sus cifras y su curva de NDVI.', 'Redes y créditos en Menú, Acerca de Mi Cultivo.'] }, { v: '1.0.1', f: '25 dic 2026', l: ['Botón «Marcar lote» siempre a la vista: busca tu finca en el mapa y toca las esquinas.', 'Toca el primer punto para cerrar el lote.'] }, { v: '1.0.0', f: '25 dic 2026', l: ['Dibuja un lote y consulta su NDVI con Sentinel-2 y el radar de Sentinel-1.', 'Zonas atípicas para revisar en campo, con su ubicación.', 'Agua que gasta el cultivo y cuándo regar, con clima y pronóstico.', 'Fotos de dron: cobertura, surcos y despoblación.', 'Estimación de cosecha entrenada con tus propios registros.'] }];
+const NOVEDADES = [{ v: '1.3.1', f: '25 dic 2026', l: ['En el celular puedes ocultar la barra de fechas y capas con la flecha, y volver a abrirla cuando quieras.', 'El panel se baja arrastrándolo desde el título, y el mapa tiene más espacio.'] }, { v: '1.3.0', f: '25 dic 2026', l: ['En la capa Foto cambia toda la imagen del satélite con la fecha, no solo el interior del lote.', '«Resaltar cambios» ajusta los colores del NDVI a tu lote.', 'Compara dos capas, fechas o satélites con una cortina sobre el mapa: bandas de Sentinel-2, radar de Sentinel-1 y Landsat.'] }, { v: '1.2.0', f: '25 dic 2026', l: ['Reproduce la serie: mira cómo cambia tu lote imagen por imagen, detenla cuando quieras y elige la velocidad.', 'Arrastra la barra de tiempo para ir a cualquier fecha.', 'Compartir abre directamente el menú de tu dispositivo, o copia el enlace si no lo hay.', 'La imagen de tu lote está en Menú, Compartir este lote.'] }, { v: '1.1.0', f: '25 dic 2026', l: ['Instala Mi Cultivo como app en el celular o el computador.', 'Comparte tu lote como imagen, con su mapa, sus cifras y su curva de NDVI.', 'Redes y créditos en Menú, Acerca de Mi Cultivo.'] }, { v: '1.0.1', f: '25 dic 2026', l: ['Botón «Marcar lote» siempre a la vista: busca tu finca en el mapa y toca las esquinas.', 'Toca el primer punto para cerrar el lote.'] }, { v: '1.0.0', f: '25 dic 2026', l: ['Dibuja un lote y consulta su NDVI con Sentinel-2 y el radar de Sentinel-1.', 'Zonas atípicas para revisar en campo, con su ubicación.', 'Agua que gasta el cultivo y cuándo regar, con clima y pronóstico.', 'Fotos de dron: cobertura, surcos y despoblación.', 'Estimación de cosecha entrenada con tus propios registros.'] }];
 
 /* ---------- Utilidades de interfaz ---------- */
 function h(tag, p, ...hijos){ const e = document.createElement(tag); for(const k in p || {}){ const v = p[k]; if(v === undefined || v === null || v === false) continue; if(k === 'on') for(const n in v) e.addEventListener(n, v[n]); else if(k === 'class') e.className = v; else if(k === 'value') e.value = v; else e.setAttribute(k, v === true ? '' : v); } e.append(...hijos.flat().filter(x => x !== null && x !== undefined && x !== false)); return e; }
@@ -46,15 +46,16 @@ const ponTema = () => { const o = S.tema ? S.tema === 'dark' : media.matches; do
 media.addEventListener('change', ponTema); ponTema();
 
 /* ---------- Mapa ---------- */
-const mapa = L.map('mapa', { zoomControl: false, attributionControl: true, doubleClickZoom: false, maxZoom: 20 });
+const mapa = L.map('mapa', { zoomSnap: .5, zoomControl: false, attributionControl: true, doubleClickZoom: false, maxZoom: 20 });
 mapa.attributionControl.setPrefix(false).setPosition('bottomleft'); mapa.setView([3.567, -76.348], 15);
 L.imageOverlay('data:image/jpeg;base64,' + DEMO.fondo.jpg, DEMO.fondo.limites, { attribution: 'Contiene datos de Copernicus Sentinel', pane: 'tilePane', zIndex: 0, className: 'fondo' }).addTo(mapa);
 if(!EN_MARCO) L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 20, maxNativeZoom: 18, attribution: 'Imágenes: Esri, Maxar, Earthstar Geographics' }).addTo(mapa);
 const gLotes = L.layerGroup().addTo(mapa), gZonas = L.layerGroup().addTo(mapa); let raster = null, cmp = null; // cmp: comparación abierta, o null
 const movil = () => innerWidth <= 760;
-const margen = () => movil() ? { paddingTopLeft: [24, 78], paddingBottomRight: [24, document.body.classList.contains('plegado') ? 262 : innerHeight * .56 + 162] } : { paddingTopLeft: [40, 84], paddingBottomRight: [document.body.classList.contains('dibujando') ? 40 : (innerWidth <= 1100 ? 360 : 400) + 44, 178] };
+const margen = () => movil() ? { paddingTopLeft: [24, 78], paddingBottomRight: [24, (document.body.classList.contains('plegado') ? 78 : innerHeight * .48) + ($('dock').offsetHeight || 160) + 26] } : { paddingTopLeft: [40, 84], paddingBottomRight: [document.body.classList.contains('dibujando') ? 40 : (innerWidth <= 1100 ? 360 : 400) + 44, 178] };
 const aL = a => a.map(p => [p[1], p[0]]);
-const verLote = () => { const l = lote(), m = margen(); if(cmp) m.paddingBottomRight[1] = $('dock').offsetHeight + (movil() ? 122 : 44); if(l) mapa.fitBounds(L.latLngBounds(aL(l.anillo)), { ...m, maxZoom: 18, animate: !matchMedia('(prefers-reduced-motion: reduce)').matches }); };
+let encuadrado = true; // falso cuando la persona mueve el mapa: entonces no se recoloca solo
+const verLote = () => { const l = lote(), m = margen(); if(!movil() && (cmp || document.body.classList.contains('sin-barras'))) m.paddingBottomRight[1] = $('dock').offsetHeight + 44; encuadrado = true; if(l) mapa.fitBounds(L.latLngBounds(aL(l.anillo)), { ...m, maxZoom: 18, animate: !matchMedia('(prefers-reduced-motion: reduce)').matches }); };
 function pintarLotes(){ gLotes.clearLayers(); for(const l of S.lotes){ const act = l.id === S.activo; const p = L.polygon(aL(l.anillo), { color: '#fff', weight: act ? 2.5 : 1.5, opacity: act ? 1 : .75, fill: !act, fillOpacity: .08, interactive: !act }); if(!act) p.on('click', () => activar(l.id)).bindTooltip(document.createTextNode(l.nombre).textContent.replace(/[<>&]/g, '')); p.addTo(gLotes); } }
 
 /* Rampas: suelo claro a verde oscuro, siempre de más claro a más oscuro */
@@ -109,7 +110,7 @@ async function pintarCapa(){
   gZonas.clearLayers(); const e = esc(), ly = $('leyenda'), turno = ++pideColor; $('dock').hidden = !e; if(!e){ pintarRaster(null); return; }
   const conFoco = $('capas').contains(document.activeElement);
   $('capas').replaceChildren(...CAPAS.map(([c, t]) => h('button', { type: 'button', role: 'radio', 'aria-checked': String(c === capa), class: c === capa ? 'on' : '', on: { click: () => { capa = c; pintarCapa(); } } }, t))); if(conFoco) $('capas').querySelector('.on').focus({ preventScroll: true });
-  $('fecha').replaceChildren(fecha(e.d), h('small', {}, e.dudosa ? 'posible bruma' : e.limpio < .99 ? num(e.limpio * 100) + ' % visible' : 'sin nubes')); $('fPrev').disabled = k <= 0; $('fNext').disabled = k >= D.obs.length - 1; pintarTiempo(e);
+  $('fecha').replaceChildren(fecha(e.d), h('small', {}, e.dudosa ? 'posible bruma' : e.limpio < .99 ? num(e.limpio * 100) + ' % visible' : 'sin nubes')); $('fPrev').disabled = k <= 0; $('fNext').disabled = k >= D.obs.length - 1; pintarTiempo(e); pintarMini();
   const muestra = c => h('em', { style: 'background:' + c }), rampa = (a, b) => [h('span', {}, a), h('i', { style: 'background:' + CSS_RAMPA }), h('span', {}, b)];
   if(capa === 'ndvi'){ const [a, b] = contraste ? rangoSerie() : [0, .9]; pintarRaster(i => e.px[i] ? color((MC.abrir(e.px[i]) - a) / (b - a)) : null); ly.replaceChildren(h('b', {}, 'NDVI'), ...rampa(num(a, a ? 2 : 0), num(b, contraste ? 2 : 1)), h('button', { type: 'button', class: 'enlace', 'aria-pressed': String(contraste), on: { click: () => { contraste = !contraste; pintarCapa(); $('leyenda').querySelector('button').focus({ preventScroll: true }); } } }, contraste ? 'Escala normal' : 'Resaltar cambios')); }
   if(capa === 'fcv'){ pintarRaster(i => e.px[i] ? color(MC.fcv(MC.abrir(e.px[i]), MC.COBERTURA)) : null); ly.replaceChildren(h('b', {}, 'Suelo cubierto'), ...rampa('0 %', '100 %')); }
@@ -135,7 +136,7 @@ function pintarTiempo(e){
   r.min = a; r.max = b; r.value = e.d; r.setAttribute('aria-valuetext', fecha(e.d));
   if(D.marcas !== o){ D.marcas = o; $('marcasTiempo').replaceChildren(...o.map(x => h('i', { class: x.dudosa ? 'dudosa' : '', style: 'left:' + (x.d - a) / (b - a) * 100 + '%' }))); }
 }
-function verMarcha(){ const si = !!marcha, b = $('playBtn'); b.classList.toggle('sonando', si); b.setAttribute('aria-label', si ? 'Detener la serie' : 'Reproducir la serie'); b.dataset.tip = si ? 'Detener|Se queda en la fecha que ves' : 'Reproducir|Recorre las imágenes en orden y omite las que tienen posible bruma'; $('fecha').setAttribute('aria-live', si ? 'off' : 'polite'); }
+function verMarcha(){ const si = !!marcha, b = $('playBtn'); for(const x of [b, $('miniPlay')]){ x.classList.toggle('sonando', si); x.setAttribute('aria-label', si ? 'Detener la serie' : 'Reproducir la serie'); } b.dataset.tip = si ? 'Detener|Se queda en la fecha que ves' : 'Reproducir|Recorre las imágenes en orden y omite las que tienen posible bruma'; $('fecha').setAttribute('aria-live', si ? 'off' : 'polite'); }
 function parar(){ if(!marcha) return; marcha = null; verMarcha(); }
 async function reproducir(){
   if(marcha){ parar(); return; } if(!D || !D.obs || D.obs.length < 2) return;
@@ -212,7 +213,12 @@ function leerComparacion(){
   if(A.cl !== B.cl && dias) t.push('Hay ' + dias + (dias === 1 ? ' día' : ' días') + ' entre las dos.'); if(a.f !== b.f){ if(a.t === 'indice' && b.t === 'indice') t.push('Son sensores distintos: compara el patrón, no el valor exacto.'); }
   $('cmpNota').textContent = t.join(' ');
 }
+function pintarMini(){
+  const t = $('miniTexto'); $('miniPlay').hidden = !!cmp || !D || D.obs.length < 2;
+  if(cmp) t.replaceChildren(...cmp.lados.map((l, n) => h('span', {}, h('b', {}, 'AB'[n]), ' ' + CAT[l.cl].n.split(',')[0]))); else{ const e = esc(); if(e) t.replaceChildren(h('span', {}, h('b', {}, (CAPAS.find(q => q[0] === capa) || [])[1]), ' ' + fecha(e.d))); }
+}
 function pintarComparador(){
+  pintarMini();
   cmp.lados.forEach((l, n) => { const s = $('cmpCapa' + n), f = $('cmpFecha' + n);
     if(!s.options.length) for(const g in MC.FUENTES) s.append(h('optgroup', { label: MC.FUENTES[g] }, Object.entries(CAT).filter(([, c]) => c.f === g).map(([cl, c]) => h('option', { value: cl }, c.n)))); s.value = l.cl;
     const o = fechasDe(l.cl), firma = CAT[l.cl].f + o.length + (o[0] ? o[0].id : ''); if(f.dataset.firma !== firma){ f.dataset.firma = firma; f.replaceChildren(...[...o].reverse().map(e => h('option', { value: e.d }, fecha(e.d) + (e.dudosa ? ', posible bruma' : '')))); }
@@ -228,13 +234,13 @@ async function comparar(){
   if(cmp){ salirComparar(); return; } if(!D || !D.obs || !D.obs.length) return; parar(); cerrarPops(); const d = D.obs[k].d;
   const yo = cmp = { lados: [{ turno: 0 }, { turno: 0 }], x: .5, corte: new AbortController(), ls: null, ej: null };
   if(raster){ raster.remove(); raster = null; } quitarFondo(); gZonas.clearLayers(); for(const n of [0, 1]) if(!mapa.getPane('lado' + n)) mapa.createPane('lado' + n).style.zIndex = 350;
-  document.body.classList.add('comparando'); $('cortina').hidden = false; if(movil()) plegar(true); yo.centrar = true; verLote(); centrarCortina();
+  document.body.classList.add('comparando'); $('cortina').hidden = false; document.body.classList.remove('sin-barras'); if(movil()) plegar(true, true); yo.centrar = true; verLote(); centrarCortina();
   yo.lados[0].cl = 'ndvi'; yo.lados[1].cl = 'infra'; yo.lados[0].d = yo.lados[1].d = d;
   if(lote().ejemplo) yo.ej = await bandasEjemplo().catch(() => null); if(cmp !== yo) return;
   ponerLado(0, 'ndvi', d); ponerLado(1, 'infra', d); $('cmpCapa1').focus({ preventScroll: true });
 }
 function salirComparar(){
-  if(!cmp) return; const c = cmp; cmp = null; c.corte.abort(); c.lados.forEach(l => l.capa && l.capa.remove()); document.body.classList.remove('comparando'); $('cortina').hidden = true; pintarCapa();
+  if(!cmp) return; const c = cmp; cmp = null; c.corte.abort(); c.lados.forEach(l => l.capa && l.capa.remove()); document.body.classList.remove('comparando'); document.body.classList.toggle('sin-barras', !!S.sinBarras); $('cortina').hidden = true; pintarCapa();
 }
 /* Tocar la gráfica o cambiar de fecha mueve el lado B, o el A si B no es Sentinel-2 */
 function fechaComparar(d){ const n = CAT[cmp.lados[1].cl].f === 's2' ? 1 : CAT[cmp.lados[0].cl].f === 's2' ? 0 : -1; if(n >= 0) ponerLado(n, cmp.lados[n].cl, d); }
@@ -518,13 +524,25 @@ $('mAcerca').onclick = () => { cerrarPops(); modal('Mi Cultivo', [h('p', {}, 'Ve
 $('mMetodos').onclick = () => { cerrarPops(); modal('Cómo se calcula', [h('h3', {}, 'Vigor y cobertura'), h('p', {}, 'NDVI de Sentinel-2 a 10 m, sin nubes ni sombras. La cobertura es lineal entre un NDVI de 0,15 (suelo) y 0,85 (cubierto); son valores de partida.'), h('h3', {}, 'Fechas con nubes'), h('p', {}, 'Se interpola entre fechas despejadas y se prueba si el radar lo mejora. El error se mide ocultando cada fecha junto con las de 15 días alrededor.'), h('h3', {}, 'Zonas atípicas'), h('p', {}, 'Un bosque de aislamiento puntúa cada píxel. Se muestran grupos de 4 píxeles o más que difieren al menos 0,08 de NDVI.'), h('h3', {}, 'Agua'), h('p', {}, 'Coeficiente dual de FAO-56. El Kcb sale de la cobertura y la altura (Allen y Pereira, 2009). El balance empieza con el suelo lleno y no descuenta escorrentía.'), h('h3', {}, 'Despoblación'), h('p', {}, 'Se separan plantas y suelo por color, se buscan surcos rectos y se suman los tramos vacíos más largos que el límite que elijas.'), h('h3', {}, 'Cosecha'), h('p', {}, 'Regresión ridge con tus registros. El error se mide dejando una cosecha fuera cada vez.'), h('h3', {}, 'Lo que falta'), h('p', {}, 'Ningún resultado se ha validado en campo todavía. Úsalo para decidir dónde mirar.')], [boton('Listo', cerrarModal, 'primary')]); };
 
 /* ---------- Celular: subir y bajar el panel ---------- */
-const plegar = si => { document.body.classList.toggle('plegado', si); $('asa').setAttribute('aria-expanded', String(!si)); };
-{ let y0 = null; const a = $('asa'); a.addEventListener('pointerdown', e => { y0 = e.clientY; a.setPointerCapture(e.pointerId); }); a.addEventListener('pointerup', e => { const d = e.clientY - y0; y0 = null; plegar(Math.abs(d) < 8 ? !document.body.classList.contains('plegado') : d > 0); }); a.addEventListener('keydown', e => { if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); plegar(!document.body.classList.contains('plegado')); } }); }
+const recolocar = () => { if(encuadrado && lote() && !dib) verLote(); };
+const plegar = (si, quieto) => { document.body.classList.toggle('plegado', si); $('asa').setAttribute('aria-expanded', String(!si)); if(!quieto && movil()) recolocar(); };
+/* El panel sigue al dedo desde el asa o el título y se queda arriba o abajo al soltar */
+{ const cab = document.querySelector('.phead'), P = document.querySelector('.panel'), B = document.body; let g = null;
+  const baja = e => { if(!movil() || e.target.closest('.ib')) return; g = { y: e.clientY, t: performance.now(), de: B.classList.contains('plegado') ? P.offsetHeight - 78 : 0, d: 0 }; e.currentTarget.setPointerCapture(e.pointerId); };
+  const mueve = e => { if(!g) return; g.d = e.clientY - g.y; if(Math.abs(g.d) < 6 && !B.classList.contains('arrastrando')) return; B.classList.add('arrastrando'); B.style.setProperty('--baja', Math.max(0, Math.min(P.offsetHeight - 78, g.de + g.d)) + 'px'); };
+  const suelta = e => { if(!g) return; const { d, t, de } = g, v = d / Math.max(1, performance.now() - t); g = null; B.classList.remove('arrastrando'); B.style.removeProperty('--baja'); if(e.type === 'pointercancel') return; plegar(Math.abs(d) < 6 ? !B.classList.contains('plegado') : Math.abs(v) > .4 ? v > 0 : de + d > (P.offsetHeight - 78) / 2); };
+  for(const x of [$('asa'), cab]){ x.addEventListener('pointerdown', baja); x.addEventListener('pointermove', mueve); x.addEventListener('pointerup', suelta); x.addEventListener('pointercancel', suelta); }
+  $('asa').addEventListener('keydown', e => { if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); plegar(!B.classList.contains('plegado')); } }); }
+/* Barra de fechas y capas: se reduce a una línea y se recuerda */
+function verBarras(si){ document.body.classList.toggle('sin-barras', !si); if(!cmp){ S.sinBarras = !si; guardar(); } recolocar(); (si ? $(cmp ? 'cmpOcultar' : 'ocultarBtn') : $('miniVer')).focus({ preventScroll: true }); }
+$('ocultarBtn').onclick = $('cmpOcultar').onclick = () => verBarras(false); $('miniVer').onclick = $('miniTexto').onclick = () => verBarras(true); $('miniPlay').onclick = reproducir;
+document.body.classList.toggle('sin-barras', !!S.sinBarras);
+mapa.on('dragstart', () => { encuadrado = false; }); for(const t of ['wheel', 'dblclick']) mapa.getContainer().addEventListener(t, () => { encuadrado = false; }, { passive: true }); mapa.getContainer().addEventListener('touchstart', e => { if(e.touches.length > 1) encuadrado = false; }, { passive: true });
 
 /* ---------- Ayuda al pasar el mouse ---------- */
 if(matchMedia('(hover:hover) and (pointer:fine)').matches){ let t; const c = $('tipcard'); document.addEventListener('pointerover', e => { const b = e.target.closest('[data-tip]'); clearTimeout(t); if(!b){ c.classList.remove('show'); return; } t = setTimeout(() => { const [a, p] = b.dataset.tip.split('|'); c.children[0].textContent = a; c.children[1].textContent = p || ''; const r = b.getBoundingClientRect(); c.style.left = Math.max(8, Math.min(innerWidth - 228, r.left + r.width / 2 - 110)) + 'px'; c.style.top = (r.top > innerHeight / 2 ? r.top - c.offsetHeight - 10 : r.bottom + 10) + 'px'; c.classList.add('show'); }, 450); }); document.addEventListener('pointerdown', () => { clearTimeout(t); c.classList.remove('show'); }); }
 
-addEventListener('resize', () => mapa.invalidateSize());
+addEventListener('resize', () => { mapa.invalidateSize(); recolocar(); });
 if(!lote() && S.lotes[0]) S.activo = S.lotes[0].id;
 activar(S.activo);
 if('serviceWorker' in navigator && !EN_MARCO && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});

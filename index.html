@@ -25,17 +25,17 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Mi Cultivo">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="logo.svg?v=1.3.0" type="image/svg+xml">
-<link rel="apple-touch-icon" href="icon-180.png?v=1.3.0">
+<link rel="icon" href="logo.svg?v=1.3.1" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png?v=1.3.1">
 <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="vendor/leaflet.css">
-<link rel="stylesheet" href="styles.css?v=1.3.0">
+<link rel="stylesheet" href="styles.css?v=1.3.1">
 </head>
 <body>
 <main id="mapa" aria-label="Mapa de lotes"></main>
 
 <div class="bar brand">
-  <img src="logo.svg?v=1.3.0" alt="" class="brand-logo"><span class="brand-name">Mi Cultivo</span>
+  <img src="logo.svg?v=1.3.1" alt="" class="brand-logo"><span class="brand-name">Mi Cultivo</span>
   <span class="sep" aria-hidden="true"></span>
   <button class="lote-btn" id="lotesBtn" type="button" aria-haspopup="true" aria-expanded="false"><span id="loteNombre">Lotes</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg></button>
   <button class="btn primary marcar" id="marcarBtn" type="button" aria-label="Marcar un lote en el mapa" data-tip="Marcar un lote|Busca tu finca en el mapa y toca las esquinas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Marcar lote</span></button>
@@ -80,7 +80,13 @@
     </div>
     <div class="cmp-pie"><p id="cmpNota" aria-live="polite"></p>
       <button class="ib" id="cmpCambiar" type="button" aria-label="Intercambiar A y B" data-tip="Intercambiar|Pasa A al lado de B"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h15l-4-4M20 15H5l4 4"/></svg></button>
+      <button class="ib ocultar" id="cmpOcultar" type="button" aria-label="Ocultar las opciones de comparación"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
       <button class="ib" id="cmpCerrar" type="button" aria-label="Cerrar la comparación"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+  </div>
+  <div class="bar mini" id="mini">
+    <button class="ib" id="miniPlay" type="button" aria-label="Reproducir la serie"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="i-play" d="M8 5.5v13l10.500-6.500z"/><path class="i-pausa" d="M9 6v12M15 6v12"/></svg></button>
+    <button class="mini-texto" id="miniTexto" type="button" title="Mostrar la barra"></button>
+    <button class="ib" id="miniVer" type="button" aria-label="Mostrar la barra de fechas y capas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 15 6-6 6 6"/></svg></button>
   </div>
   <div class="bar tiempo" id="barraTiempo">
     <button class="ib" id="playBtn" type="button" aria-label="Reproducir la serie" data-tip="Reproducir|Recorre las imágenes en orden y omite las que tienen posible bruma"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="i-play" d="M8 5.5v13l10.500-6.500z"/><path class="i-pausa" d="M9 6v12M15 6v12"/></svg></button>
@@ -88,6 +94,7 @@
     <button class="ib vel" id="velBtn" type="button" aria-label="Velocidad 1×" data-tip="Velocidad|Cambia entre 0,5×, 1×, 2× y 4×">1×</button>
     <span class="sep" aria-hidden="true"></span>
     <button class="ib con-texto" id="compararBtn" type="button" aria-label="Comparar bandas, fechas o satélites"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18"/><path d="M9 6H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h4M15 6h4a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-4" /><path d="M16 10v4"/></svg><span>Comparar</span></button>
+    <button class="ib ocultar" id="ocultarBtn" type="button" aria-label="Ocultar la barra de fechas y capas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
   </div>
   <div class="bar capas">
     <div class="seg" id="capas" role="radiogroup" aria-label="Capa del mapa"></div>
@@ -142,12 +149,12 @@
 <input type="file" id="archCsv" accept=".csv,text/csv,text/plain" hidden>
 
 <script src="vendor/leaflet.js"></script>
-<script src="js/nucleo.js?v=1.3.0"></script>
-<script src="js/datos.js?v=1.3.0"></script>
-<script src="js/bandas.js?v=1.3.0"></script>
-<script src="js/dron.js?v=1.3.0"></script>
-<script src="js/demo.js?v=1.3.0"></script>
-<script src="js/grafica.js?v=1.3.0"></script>
-<script src="js/app.js?v=1.3.0"></script>
+<script src="js/nucleo.js?v=1.3.1"></script>
+<script src="js/datos.js?v=1.3.1"></script>
+<script src="js/bandas.js?v=1.3.1"></script>
+<script src="js/dron.js?v=1.3.1"></script>
+<script src="js/demo.js?v=1.3.1"></script>
+<script src="js/grafica.js?v=1.3.1"></script>
+<script src="js/app.js?v=1.3.1"></script>
 </body>
 </html>

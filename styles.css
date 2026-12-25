@@ -194,6 +194,8 @@ body.comparando .comparador{ display:grid; } body.comparando .dock > :not(.compa
 .cortina button:focus-visible{ box-shadow:0 0 0 4px var(--focus),0 2px 10px rgba(0,0,0,.35); } .cortina svg{ width:20px; height:20px; }
 .cortina .cmp-letra{ position:absolute; top:calc(var(--y,42%) - 12px); right:30px; background:#fff; color:#1D1D1F; box-shadow:0 1px 5px rgba(0,0,0,.3); } .cortina .cmp-letra + .cmp-letra{ right:auto; left:30px; }
 .tiempo{ width:min(560px,100%); }
+.ocultar,.mini{ display:none; }
+.mini-texto{ display:flex; flex-wrap:wrap; gap:0 12px; padding:0 6px 0 10px; min-height:38px; align-items:center; font:400 14px/1.3 var(--font-ui); font-variant-numeric:tabular-nums; text-align:left; } .mini-texto b{ font-weight:600; }
 .tiempo .vel{ font:600 13px/1 var(--font-ui); font-variant-numeric:tabular-nums; }
 .i-pausa,.sonando .i-play{ display:none; } .sonando .i-pausa{ display:inline; } .i-play{ fill:currentColor; }
 .sonando{ color:var(--accent-text); background:var(--accent-fill); }
@@ -302,19 +304,21 @@ body.dark .socials .gh .badge{ background:#F5F5F7; color:#111; }
   .enlace:hover{ text-decoration:underline; }
 }
 @media (max-width:1100px){ body{ --panel-w:360px; } .dock{ align-items:flex-start; } }
+@media (max-width:760px),(max-height:500px){
+  .ocultar{ display:grid; } body.sin-barras .dock > *,body.sin-barras.comparando .dock > :not(.mini){ display:none; } body.sin-barras .dock > .mini,body.sin-barras.comparando .dock > .mini{ display:flex; }
+}
 @media (max-width:760px){
   .brand-name,.brand > .sep{ display:none; }
   #centrarBtn,.ib.solo-pc{ display:none; } .lote-btn{ max-width:calc(100vw - 292px); height:44px; } .marcar{ width:44px; padding:0; } .marcar span{ display:none; } .ib{ width:44px; height:44px; } .topright .sep{ margin:0 1px; }
   .seg button{ min-height:40px; }
-  .panel{ top:auto; left:0; right:0; bottom:0; width:auto; height:56dvh; border-radius:var(--radius-lg) var(--radius-lg) 0 0; padding-bottom:env(safe-area-inset-bottom); transition:transform 260ms var(--ease-drawer); }
-  body.plegado .panel{ transform:translateY(calc(56dvh - 92px - env(safe-area-inset-bottom))); }
+  .panel{ top:auto; left:0; right:0; bottom:0; width:auto; height:48dvh; border-radius:var(--radius-lg) var(--radius-lg) 0 0; transform:translateY(var(--baja,0px)); padding-bottom:env(safe-area-inset-bottom); transition:transform 260ms var(--ease-drawer); }
+  body.plegado{ --baja:calc(48dvh - 78px - env(safe-area-inset-bottom)); } body.arrastrando .panel,body.arrastrando .dock{ transition:none; } .asa,.phead{ touch-action:none; cursor:grab; }
   .asa{ display:grid; place-items:center; width:100%; height:22px; flex:none; } .asa span{ width:38px; height:5px; border-radius:3px; background:var(--fill-strong); }
   .phead{ padding:2px 8px 8px 16px; } .phead h1{ font-size:19px; }
   .cuerpo{ padding:14px 16px 24px; }
-  .dock{ left:8px; right:8px; bottom:calc(56dvh + 10px); align-items:center; gap:6px; transition:transform 260ms var(--ease-drawer); }
-  body.plegado .dock{ transform:translateY(calc(56dvh - 92px - env(safe-area-inset-bottom))); }
+  .dock{ left:8px; right:8px; bottom:calc(48dvh + 10px); transform:translateY(var(--baja,0px)); align-items:center; gap:6px; transition:transform 260ms var(--ease-drawer); }
   .comparador{ width:100%; padding:8px; gap:6px 8px; } .cmp-lado{ grid-template-columns:1fr; } .cmp-lado > .cmp-letra{ display:none; } .cmp-lado .input + .input,.cmp-escala{ grid-column:1; } .cmp-lado .input{ height:44px; font-size:16px; } #compararBtn{ width:44px; padding:0; justify-content:center; } #compararBtn span{ display:none; }
-  .tiempo{ width:100%; } .tiempo .ib{ width:40px; } .linea-tiempo{ height:44px; } .linea-tiempo::before{ top:20px; } .marcas{ top:30px; }
+  .tiempo{ width:100%; } .tiempo .ib,#compararBtn{ width:38px; } .linea-tiempo{ height:44px; } .linea-tiempo::before{ top:20px; } .marcas{ top:30px; }
   .capas{ width:100%; } .capas .seg{ flex:1; min-width:0; } .capas .sep{ margin:0 2px; } .fecha{ min-width:78px; font-size:13px; } .capas .ib{ width:36px; }
   .dibujo{ bottom:calc(16px + env(safe-area-inset-bottom)); width:calc(100vw - 24px); padding-left:12px; } .dibujo span:first-child{ flex:1; font-size:13px; } .btn{ min-height:44px; } .dibujo .btn{ padding:0 12px; } .dibujo .sep{ display:none; }
   .filas .ib{ width:44px; height:44px; }
