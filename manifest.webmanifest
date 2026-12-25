@@ -1,1 +1,55 @@
-{ "name": "Mi Cultivo", "short_name": "Mi Cultivo", "description": "Monitoreo de cultivos con satélite, clima y fotos de dron.", "id": "./", "start_url": "./", "scope": "./", "display": "standalone", "background_color": "#F5F5F7", "theme_color": "#F5F5F7", "lang": "es", "icons": [ { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" }, { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" }, { "src": "logo.svg", "sizes": "any", "type": "image/svg+xml" } ] }
+{
+  "name": "Mi Cultivo",
+  "short_name": "Mi Cultivo",
+  "description": "Monitoreo de cultivos con satélite, clima y fotos de dron.",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#F5F5F7",
+  "theme_color": "#F5F5F7",
+  "lang": "es",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "logo.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ],
+  "categories": [
+    "productivity",
+    "utilities"
+  ],
+  "screenshots": [
+    {
+      "src": "captura-ancha.jpg",
+      "sizes": "1280x720",
+      "type": "image/jpeg",
+      "form_factor": "wide",
+      "label": "NDVI y curva de vigor de un lote"
+    },
+    {
+      "src": "captura-celular.jpg",
+      "sizes": "780x1688",
+      "type": "image/jpeg",
+      "form_factor": "narrow",
+      "label": "Mi Cultivo en el celular"
+    }
+  ]
+}

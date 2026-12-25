@@ -9,23 +9,33 @@
 <meta property="og:type" content="website">
 <meta property="og:title" content="Mi Cultivo: monitoreo de lotes desde el satélite">
 <meta property="og:description" content="Dibuja tu lote y mira su vigor, su necesidad de agua y las zonas que conviene revisar.">
+<meta property="og:site_name" content="Mi Cultivo">
+<meta property="og:url" content="https://lucianomejia.github.io/mi-cultivo/">
+<meta property="og:image" content="https://lucianomejia.github.io/mi-cultivo/og-image.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Ícono de Mi Cultivo con el texto: mira tus lotes desde el satélite">
 <meta property="og:locale" content="es_CO">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Mi Cultivo: monitoreo de lotes desde el satélite">
+<meta name="twitter:description" content="Dibuja tu lote y mira su vigor, su necesidad de agua y las zonas que conviene revisar.">
+<meta name="twitter:image" content="https://lucianomejia.github.io/mi-cultivo/og-image.jpg">
 <meta name="theme-color" content="#F5F5F7" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Mi Cultivo">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="logo.svg?v=1.0.1" type="image/svg+xml">
-<link rel="apple-touch-icon" href="icon-180.png?v=1.0.1">
+<link rel="icon" href="logo.svg?v=1.1.0" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png?v=1.1.0">
 <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="vendor/leaflet.css">
-<link rel="stylesheet" href="styles.css?v=1.0.1">
+<link rel="stylesheet" href="styles.css?v=1.1.0">
 </head>
 <body>
 <main id="mapa" aria-label="Mapa de lotes"></main>
 
 <div class="bar brand">
-  <img src="logo.svg?v=1.0.1" alt="" class="brand-logo"><span class="brand-name">Mi Cultivo</span>
+  <img src="logo.svg?v=1.1.0" alt="" class="brand-logo"><span class="brand-name">Mi Cultivo</span>
   <span class="sep" aria-hidden="true"></span>
   <button class="lote-btn" id="lotesBtn" type="button" aria-haspopup="true" aria-expanded="false"><span id="loteNombre">Lotes</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg></button>
   <button class="btn primary marcar" id="marcarBtn" type="button" aria-label="Marcar un lote en el mapa" data-tip="Marcar un lote|Busca tu finca en el mapa y toca las esquinas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Marcar lote</span></button>
@@ -37,11 +47,14 @@
   <button class="ib" id="ubicarBtn" type="button" aria-label="Ir a mi ubicación" data-tip="Mi ubicación|Centra el mapa donde estás"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button>
   <button class="ib" id="centrarBtn" type="button" aria-label="Ver el lote completo" data-tip="Ver el lote|Vuelve al lote activo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V5a1 1 0 0 1 1-1h4M15 4h4a1 1 0 0 1 1 1v4M20 15v4a1 1 0 0 1-1 1h-4M9 20H5a1 1 0 0 1-1-1v-4"/></svg></button>
   <span class="sep" aria-hidden="true"></span>
+  <button class="ib solo-pc" id="instalarBtn" type="button" aria-label="Instalar Mi Cultivo" data-tip="Instalar como app|Ábrela desde tu escritorio, incluso sin internet" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg></button>
+  <button class="ib solo-pc" id="compartirBtn" type="button" aria-label="Compartir" data-tip="Compartir|Tu lote como imagen o el enlace de la app"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M8 8l4-4 4 4"/><path d="M6 11H5a1 1 0 0 0-1 1v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7a1 1 0 0 0-1-1h-1"/></svg></button>
   <button class="ib" id="menuBtn" type="button" aria-label="Menú" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
 </div>
 <div class="pop" id="menuPop" role="menu" aria-label="Menú">
   <button class="item" id="mTema" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z"/></svg><span>Modo oscuro</span></button>
-  <button class="item" id="mCompartir" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M8 8l4-4 4 4"/><path d="M6 11H5a1 1 0 0 0-1 1v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7a1 1 0 0 0-1-1h-1"/></svg><span>Compartir Mi Cultivo</span></button>
+  <button class="item" id="mCompartir" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M8 8l4-4 4 4"/><path d="M6 11H5a1 1 0 0 0-1 1v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7a1 1 0 0 0-1-1h-1"/></svg><span>Compartir</span></button>
+  <button class="item" id="mInstalar" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg><span>Instalar como app</span></button>
   <hr>
   <button class="item" id="mMetodos" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h10l4 4v12H5z"/><path d="M9 12h6M9 16h6"/></svg><span>Cómo se calcula</span></button>
   <button class="item" id="mNovedades" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 4.9L19 9.7l-5.2 1.8L12 16.5l-1.8-5L5 9.7l5.2-1.8z"/></svg><span>Novedades</span></button>
@@ -85,6 +98,11 @@
 </section>
 
 <div class="modal-bg" id="modalBg" aria-hidden="true"><div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="modalT"></div></div>
+<template id="tRedes"><div class="socials">
+      <a class="ig" href="https://instagram.com/lucianomejia17" target="_blank" rel="noopener"><span class="badge" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="3.8"/><circle cx="17.2" cy="6.8" r="1.1" fill="currentColor" stroke="none"/></svg></span>Instagram</a>
+      <a class="gh" href="https://github.com/LucianoMejia" target="_blank" rel="noopener"><span class="badge" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.58 2 12.25c0 4.53 2.87 8.37 6.84 9.73.5.1.68-.22.68-.5 0-.24-.01-1.05-.01-1.9-2.78.62-3.37-1.22-3.37-1.22-.46-1.2-1.11-1.53-1.11-1.53-.9-.63.07-.62.07-.62 1 .07 1.53 1.05 1.53 1.05.9 1.56 2.36 1.11 2.93.85.09-.67.35-1.11.63-1.37-2.22-.26-4.56-1.14-4.56-5.06 0-1.12.39-2.03 1.03-2.75-.1-.26-.45-1.31.1-2.72 0 0 .84-.28 2.75 1.05a9.3 9.3 0 0 1 5 0c1.91-1.33 2.75-1.05 2.75-1.05.55 1.41.2 2.46.1 2.72.64.72 1.03 1.63 1.03 2.75 0 3.93-2.34 4.79-4.57 5.05.36.32.68.94.68 1.9 0 1.37-.01 2.47-.01 2.81 0 .28.18.6.69.5A10.26 10.26 0 0 0 22 12.25C22 6.58 17.52 2 12 2z"/></svg></span>GitHub</a>
+      <a class="li" href="https://www.linkedin.com/in/jos%C3%A9-luciano-mej%C3%ADa-arias-a35806383/" target="_blank" rel="noopener"><span class="badge" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6.94 8.5H3.56V20.5H6.94V8.5Z"/><path d="M5.25 3.5A1.94 1.94 0 1 0 5.25 7.38 1.94 1.94 0 0 0 5.25 3.5Z"/><path d="M20.5 20.5H17.13v-6.3c0-1.5-.03-3.44-2.1-3.44-2.1 0-2.42 1.64-2.42 3.33v6.41H9.23V8.5h3.24v1.64h.05c.45-.85 1.55-1.75 3.2-1.75 3.42 0 4.06 2.25 4.06 5.18v6.93Z"/></svg></span>LinkedIn</a>
+    </div></template>
 <div class="tipcard" id="tipcard" role="tooltip"><b></b><p></p></div>
 <div class="gtip" id="gtip" aria-hidden="true"></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -93,11 +111,11 @@
 <input type="file" id="archCsv" accept=".csv,text/csv,text/plain" hidden>
 
 <script src="vendor/leaflet.js"></script>
-<script src="js/nucleo.js?v=1.0.1"></script>
-<script src="js/datos.js?v=1.0.1"></script>
-<script src="js/dron.js?v=1.0.1"></script>
-<script src="js/demo.js?v=1.0.1"></script>
-<script src="js/grafica.js?v=1.0.1"></script>
-<script src="js/app.js?v=1.0.1"></script>
+<script src="js/nucleo.js?v=1.1.0"></script>
+<script src="js/datos.js?v=1.1.0"></script>
+<script src="js/dron.js?v=1.1.0"></script>
+<script src="js/demo.js?v=1.1.0"></script>
+<script src="js/grafica.js?v=1.1.0"></script>
+<script src="js/app.js?v=1.1.0"></script>
 </body>
 </html>

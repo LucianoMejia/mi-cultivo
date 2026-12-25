@@ -1,13 +1,13 @@
 /* Mi Cultivo: interfaz. Los cálculos están en nucleo.js y dron.js; las consultas, en datos.js. */
 (function(){
 'use strict';
-const MC = window.MC, L = window.L, VERSION = '1.0.1', URL_APP = 'https://lucianomejia.github.io/mi-cultivo/';
+const MC = window.MC, L = window.L, VERSION = '1.1.0', URL_APP = 'https://lucianomejia.github.io/mi-cultivo/';
 const $ = id => document.getElementById(id), num = MC.num, fecha = MC.fecha;
 const EN_MARCO = window.self !== window.top; // vista previa: sin red ni descargas
 const CICLO = { cana: 390, cilantro: 55, cimarron: 90, citricos: 365, papaya: 300, maracuya: 240, otro: 180 };
 const VENTANA = { cana: [152, 213] }; // caña: de 5 a 7 meses, como en CaneYield
 const ventana = c => VENTANA[c] || [Math.round(CICLO[c] * .4), Math.round(CICLO[c] * .7)];
-const NOVEDADES = [{ v: '1.0.1', f: '25 dic 2026', l: ['Botón «Marcar lote» siempre a la vista: busca tu finca en el mapa y toca las esquinas.', 'Toca el primer punto para cerrar el lote.'] }, { v: '1.0.0', f: '25 dic 2026', l: ['Dibuja un lote y consulta su NDVI con Sentinel-2 y el radar de Sentinel-1.', 'Zonas atípicas para revisar en campo, con su ubicación.', 'Agua que gasta el cultivo y cuándo regar, con clima y pronóstico.', 'Fotos de dron: cobertura, surcos y despoblación.', 'Estimación de cosecha entrenada con tus propios registros.'] }];
+const NOVEDADES = [{ v: '1.1.0', f: '25 dic 2026', l: ['Instala Mi Cultivo como app en el celular o el computador.', 'Comparte tu lote como imagen, con su mapa, sus cifras y su curva de NDVI.', 'Redes y créditos en Menú, Acerca de Mi Cultivo.'] }, { v: '1.0.1', f: '25 dic 2026', l: ['Botón «Marcar lote» siempre a la vista: busca tu finca en el mapa y toca las esquinas.', 'Toca el primer punto para cerrar el lote.'] }, { v: '1.0.0', f: '25 dic 2026', l: ['Dibuja un lote y consulta su NDVI con Sentinel-2 y el radar de Sentinel-1.', 'Zonas atípicas para revisar en campo, con su ubicación.', 'Agua que gasta el cultivo y cuándo regar, con clima y pronóstico.', 'Fotos de dron: cobertura, surcos y despoblación.', 'Estimación de cosecha entrenada con tus propios registros.'] }];
 
 /* ---------- Utilidades de interfaz ---------- */
 function h(tag, p, ...hijos){ const e = document.createElement(tag); for(const k in p || {}){ const v = p[k]; if(v === undefined || v === null || v === false) continue; if(k === 'on') for(const n in v) e.addEventListener(n, v[n]); else if(k === 'class') e.className = v; else if(k === 'value') e.value = v; else e.setAttribute(k, v === true ? '' : v); } e.append(...hijos.flat().filter(x => x !== null && x !== undefined && x !== false)); return e; }
@@ -68,11 +68,11 @@ function preparar(){
   D.vista = { W, H, m, c };
 }
 function pintarRaster(f){ // f(i) -> [r,g,b,a] o null
-  if(raster){ raster.remove(); raster = null; } if(!f || !D || !D.rej) return; if(!D.vista) preparar();
+  if(raster){ raster.remove(); raster = null; } if(D) D.lienzo = null; if(!f || !D || !D.rej) return; if(!D.vista) preparar();
   const { W, H, m, c } = D.vista, cv = h('canvas', { width: W, height: H }), g = cv.getContext('2d'), im = g.createImageData(W, H), memo = new Map();
   for(let q = 0; q < W * H; q++){ const i = m[q]; if(i < 0) continue; let v = memo.get(i); if(v === undefined){ v = f(i); memo.set(i, v); } if(v){ im.data[q * 4] = v[0]; im.data[q * 4 + 1] = v[1]; im.data[q * 4 + 2] = v[2]; im.data[q * 4 + 3] = v[3] ?? 255; } }
   g.putImageData(im, 0, 0); g.globalCompositeOperation = 'destination-in'; g.beginPath(); lote().anillo.forEach((p, i) => g[i ? 'lineTo' : 'moveTo']((p[0] - c[0]) / (c[2] - c[0]) * W, (c[3] - p[1]) / (c[3] - c[1]) * H)); g.fill();
-  raster = L.imageOverlay(cv.toDataURL(), [[c[1], c[0]], [c[3], c[2]]], { className: 'raster', zIndex: 5 }).addTo(mapa);
+  D.lienzo = cv; raster = L.imageOverlay(cv.toDataURL(), [[c[1], c[0]], [c[3], c[2]]], { className: 'raster', zIndex: 5 }).addTo(mapa);
 }
 const CAPAS = [['ndvi', 'NDVI'], ['fcv', 'Cobertura'], ['atip', 'Atípicas'], ['fallas', 'Fallas'], ['color', 'Foto']];
 const esc = () => D && D.obs && D.obs[k] || null;
@@ -321,10 +321,50 @@ $('buscarBtn').onclick = () => { const q = entrada({ type: 'search', placeholder
     try{ const j = await (await fetch('https://geocoding-api.open-meteo.com/v1/search?count=6&language=es&name=' + encodeURIComponent(t))).json(); r.replaceChildren(...((j.results || []).length ? j.results.map(x => h('li', {}, h('span', {}, x.name, h('small', {}, [x.admin1, x.country].filter(Boolean).join(', '))), boton('Ir', () => ir(x.latitude, x.longitude)))) : [h('li', {}, 'Sin resultados. Prueba con las coordenadas.')])); }catch(e){ r.replaceChildren(h('li', {}, 'La búsqueda por nombre no está disponible. Prueba con las coordenadas.')); } };
   q.addEventListener('keydown', e => { if(e.key === 'Enter') buscar(); }); modal('Buscar un lugar', [campo('bQ', 'Municipio o coordenadas', q), r], [boton('Cerrar', cerrarModal), boton('Buscar', buscar, 'primary')]); };
 $('mTema').onclick = () => { S.tema = document.body.classList.contains('dark') ? 'light' : 'dark'; guardar(); ponTema(); cerrarPops(); };
-$('mCompartir').onclick = async () => { cerrarPops(); try{ if(navigator.share && !EN_MARCO){ await navigator.share({ title: 'Mi Cultivo', text: 'Mira el vigor y el agua de tus lotes desde el satélite.', url: URL_APP }); return; } await navigator.clipboard.writeText(URL_APP); aviso('Enlace copiado'); }catch(e){ if(e.name !== 'AbortError') aviso('No se pudo compartir el enlace.'); } };
+/* ---------- Compartir ---------- */
+const bajar = (blob, nombre) => { const a = h('a', { href: URL.createObjectURL(blob), download: nombre }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); };
+const copiarEnlace = async () => { try{ await navigator.clipboard.writeText(URL_APP); aviso('Enlace copiado'); }catch(e){ aviso('No se pudo copiar. El enlace es ' + URL_APP); } };
+async function mandar(blob, nombre, datos){ const f = blob && new File([blob], nombre, { type: blob.type }), con = f && navigator.canShare && navigator.canShare({ files: [f] }); try{ await navigator.share(con ? { files: [f], title: datos.title, text: datos.text + ' ' + datos.url } : datos); }catch(e){ if(e.name !== 'AbortError') copiarEnlace(); } }
+const cargarImg = src => new Promise((si, no) => { const i = new Image(); i.onload = () => si(i); i.onerror = no; i.src = src; });
+/* Tarjeta vertical con el lote. No lleva coordenadas ni el mapa de fondo. */
+async function tarjetaLote(){
+  const l = lote(), e = esc(); if(!e || !D.lienzo) return null; await document.fonts.ready; const W = 1080, H = 1350, cv = h('canvas', { width: W, height: H }), g = cv.getContext('2d'), FF = 'Inter, "Segoe UI", system-ui, sans-serif';
+  const T = (t, x, y, tam, peso, col, al = 'left', max) => { g.font = peso + ' ' + tam + 'px ' + FF; g.fillStyle = col; g.textAlign = al; if(max && g.measureText(t).width > max){ while(t.length > 1 && g.measureText(t + '…').width > max) t = t.slice(0, -1); t = t.trimEnd() + '…'; } g.fillText(t, x, y); };
+  const caja = (x, y, w, a, r) => { g.beginPath(); if(g.roundRect) g.roundRect(x, y, w, a, r); else g.rect(x, y, w, a); };
+  const fo = g.createLinearGradient(0, 0, W, H); fo.addColorStop(0, '#F5F5F7'); fo.addColorStop(.55, '#FFFFFF'); fo.addColorStop(1, '#E6EFFB'); g.fillStyle = fo; g.fillRect(0, 0, W, H);
+  T(l.nombre, 72, 138, 68, 700, '#1D1D1F', 'left', W - 144); T(MC.CULTIVOS[l.cultivo].n + ', ' + num(MC.areaHa(l.anillo), 1) + ' ha', 72, 196, 34, 400, '#6E6E73');
+  caja(72, 240, W - 144, 620, 40); g.fillStyle = '#1C2B22'; g.fill(); const r = D.lienzo, lat = (D.vista.c[1] + D.vista.c[3]) / 2 * Math.PI / 180, pr = (D.vista.c[2] - D.vista.c[0]) * Math.cos(lat) / (D.vista.c[3] - D.vista.c[1]), ah = Math.min(540, (W - 224) / pr), aw = ah * pr; g.imageSmoothingEnabled = false; const px = (W - aw) / 2, py = 550 - ah / 2, c = D.vista.c; g.drawImage(r, px, py, aw, ah);
+  g.beginPath(); l.anillo.forEach((p, i) => g[i ? 'lineTo' : 'moveTo'](px + (p[0] - c[0]) / (c[2] - c[0]) * aw, py + (c[3] - p[1]) / (c[3] - c[1]) * ah)); g.closePath(); g.strokeStyle = '#fff'; g.lineWidth = 5; g.lineJoin = 'round'; g.stroke();
+  T((CAPAS.find(q => q[0] === capa) || [])[1] + ', ' + fecha(e.d), 104, 826, 28, 600, '#fff');
+  const cob = MC.media(Array.from(e.px).filter((v, i) => v && D.rej.mascara[i]).map(v => MC.fcv(MC.abrir(v), MC.COBERTURA))), rev = analisis().zonas.filter(z => z.signo < 0).reduce((s, z) => s + z.ha, 0);
+  [[num(e.ndvi, 2), 'NDVI medio'], [num(cob * 100) + ' %', 'suelo cubierto'], [num(rev, 1) + ' ha', 'por revisar']].forEach(([v, t], i) => { T(v, 72 + i * 322, 950, 60, 700, '#1D1D1F'); T(t, 72 + i * 322, 992, 28, 400, '#6E6E73'); });
+  if(D.rec && D.rec.serie.length > 1){ const s = D.rec.serie, X = d => 72 + (d - s[0].d) / (s[s.length - 1].d - s[0].d) * (W - 144), Y = v => 1180 - Math.max(0, v) * 130; g.beginPath(); s.forEach((p, i) => g[i ? 'lineTo' : 'moveTo'](X(p.d), Y(p.ndvi))); g.strokeStyle = '#0071E3'; g.lineWidth = 5; g.stroke(); g.lineTo(X(s[s.length - 1].d), 1180); g.lineTo(72, 1180); g.closePath(); g.fillStyle = 'rgba(0,113,227,.12)'; g.fill(); g.beginPath(); g.arc(X(e.d), Y(D.rec.en(e.d)), 11, 0, 7); g.fillStyle = '#0071E3'; g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 4; g.stroke(); T('NDVI, ' + fecha(s[0].d), 72, 1218, 24, 400, '#6E6E73'); T(fecha(s[s.length - 1].d), W - 72, 1218, 24, 400, '#6E6E73', 'right'); }
+  try{ g.imageSmoothingEnabled = true; g.drawImage(await cargarImg('logo.svg?v=' + VERSION), 72, 1252, 56, 56); }catch(x){ /* sin logo */ } T('Mi Cultivo', 144, 1291, 32, 700, '#1D1D1F'); T('Contiene datos de Copernicus Sentinel', W - 72, 1289, 23, 400, '#6E6E73', 'right');
+  return new Promise(si => cv.toBlob(si, 'image/png'));
+}
+async function compartir(){
+  cerrarPops(); const l = lote(), b = await tarjetaLote().catch(() => null), nombre = 'mi-cultivo-' + limpio(l ? l.nombre : '') + '.png', og = EN_MARCO ? null : await fetch('og-image.jpg').then(r => r.ok ? r.blob() : null).catch(() => null), puede = !!navigator.share && !EN_MARCO, app = { title: 'Mi Cultivo', text: 'Mira el vigor y el agua de tus lotes desde el satélite.', url: URL_APP };
+  const u = b && URL.createObjectURL(b), copiar = async () => { try{ await navigator.clipboard.write([new ClipboardItem({ 'image/png': b })]); aviso('Imagen copiada'); }catch(e){ aviso('No se pudo copiar la imagen en este navegador.'); } };
+  modal('Compartir', [b ? h('img', { src: u, class: 'tarjeta', alt: 'Tarjeta de ' + l.nombre + ' con su mapa, sus cifras y la curva de NDVI' }) : h('p', {}, 'Cuando este lote tenga imágenes podrás compartirlo como tarjeta.'), b ? h('p', { class: 'nota' }, 'Lleva la capa y la fecha que tienes en el mapa. No incluye la ubicación.') : null,
+    b ? h('div', { class: 'acciones' }, puede ? boton('Compartir imagen', () => mandar(b, nombre, { title: l.nombre, text: l.nombre + ' en Mi Cultivo.', url: URL_APP }), 'primary', 'subir') : null, EN_MARCO ? null : boton('Descargar', () => bajar(b, nombre), puede ? '' : 'primary', 'bajar'), boton('Copiar imagen', copiar)) : null,
+    h('h3', {}, 'Invita a otros a usar la app'), h('div', { class: 'acciones' }, puede ? boton('Compartir la app', () => mandar(og, 'mi-cultivo.jpg', app), '', 'subir') : null, h('a', { class: 'btn', href: 'https://wa.me/?text=' + encodeURIComponent(app.text + ' ' + URL_APP), target: '_blank', rel: 'noopener' }, 'WhatsApp'), boton('Copiar enlace', copiarEnlace))], [boton('Listo', cerrarModal)], () => u && URL.revokeObjectURL(u));
+}
+$('mCompartir').onclick = $('compartirBtn').onclick = compartir;
+
+/* ---------- Instalar ---------- */
+let instalador = null; const instalada = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const verInstalar = () => { $('instalarBtn').hidden = !instalador || instalada(); $('mInstalar').hidden = instalada() || EN_MARCO; };
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); instalador = e; verInstalar(); });
+addEventListener('appinstalled', () => { instalador = null; verInstalar(); aviso('Mi Cultivo quedó instalada'); });
+async function instalar(){
+  cerrarPops(); if(instalador){ const i = instalador; instalador = null; await i.prompt(); await i.userChoice; verInstalar(); return; }
+  const ios = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1), android = /Android/.test(navigator.userAgent);
+  modal('Instalar Mi Cultivo', [h('p', {}, 'Queda con su ícono, a pantalla completa, y abre sin internet con lo último que consultaste.'), h('ol', {}, (ios ? ['Abre esta página en Safari y toca el botón Compartir.', 'Elige «Agregar a inicio».', 'Toca «Agregar».'] : android ? ['Abre el menú del navegador, arriba a la derecha.', 'Elige «Instalar app» o «Agregar a la pantalla principal».'] : ['Abre esta página en Chrome o Edge.', 'Pulsa el ícono de instalar al final de la barra de direcciones, o búscalo en el menú del navegador.']).map(t => h('li', {}, t)))], [boton('Entendido', cerrarModal, 'primary')]);
+}
+$('mInstalar').onclick = $('instalarBtn').onclick = instalar; verInstalar();
 const listaUl = a => h('ul', {}, a.map(t => h('li', {}, t))), enl = (t, u) => h('a', { href: u, target: '_blank', rel: 'noopener' }, t);
 $('mNovedades').onclick = () => { cerrarPops(); modal('Novedades', NOVEDADES.flatMap(n => [h('h3', {}, n.v + ' ', h('small', {}, n.f)), listaUl(n.l)]), [boton('Listo', cerrarModal, 'primary')]); };
-$('mAcerca').onclick = () => { cerrarPops(); modal('Mi Cultivo', [h('p', {}, 'Versión ' + VERSION + ', prototipo. Hecho por José Luciano Mejía Arias.'), h('h3', {}, 'Datos'), h('p', {}, 'Contiene datos modificados de Copernicus Sentinel, servidos por ', enl('Earth Search', 'https://earth-search.aws.element84.com/v1'), ' y ', enl('Planetary Computer', 'https://planetarycomputer.microsoft.com'), '. Clima de ', enl('Open-Meteo', 'https://open-meteo.com'), ' (CC BY 4.0).'), h('h3', {}, 'Privacidad'), h('p', {}, 'Tus lotes, notas y fotos se quedan en este dispositivo. Para consultar imágenes y clima se envía el contorno del lote o su ubicación a esos servicios.')], [boton('Listo', cerrarModal, 'primary')]); };
+$('mAcerca').onclick = () => { cerrarPops(); modal('Mi Cultivo', [h('p', {}, 'Versión ' + VERSION + ', prototipo. Hecho por ', h('strong', {}, 'José Luciano Mejía Arias'), '.'), $('tRedes').content.cloneNode(true), h('h3', {}, 'Datos'), h('p', {}, 'Contiene datos modificados de Copernicus Sentinel, servidos por ', enl('Earth Search', 'https://earth-search.aws.element84.com/v1'), ' y ', enl('Planetary Computer', 'https://planetarycomputer.microsoft.com'), '. Clima de ', enl('Open-Meteo', 'https://open-meteo.com'), ' (CC BY 4.0).'), h('h3', {}, 'Privacidad'), h('p', {}, 'Tus lotes, notas y fotos se quedan en este dispositivo. Para consultar imágenes y clima se envía el contorno del lote o su ubicación a esos servicios.')], [boton('Listo', cerrarModal, 'primary')]); };
 $('mMetodos').onclick = () => { cerrarPops(); modal('Cómo se calcula', [h('h3', {}, 'Vigor y cobertura'), h('p', {}, 'NDVI de Sentinel-2 a 10 m, sin nubes ni sombras. La cobertura es lineal entre un NDVI de 0,15 (suelo) y 0,85 (cubierto); son valores de partida.'), h('h3', {}, 'Fechas con nubes'), h('p', {}, 'Se interpola entre fechas despejadas y se prueba si el radar lo mejora. El error se mide ocultando cada fecha junto con las de 15 días alrededor.'), h('h3', {}, 'Zonas atípicas'), h('p', {}, 'Un bosque de aislamiento puntúa cada píxel. Se muestran grupos de 4 píxeles o más que difieren al menos 0,08 de NDVI.'), h('h3', {}, 'Agua'), h('p', {}, 'Coeficiente dual de FAO-56. El Kcb sale de la cobertura y la altura (Allen y Pereira, 2009). El balance empieza con el suelo lleno y no descuenta escorrentía.'), h('h3', {}, 'Despoblación'), h('p', {}, 'Se separan plantas y suelo por color, se buscan surcos rectos y se suman los tramos vacíos más largos que el límite que elijas.'), h('h3', {}, 'Cosecha'), h('p', {}, 'Regresión ridge con tus registros. El error se mide dejando una cosecha fuera cada vez.'), h('h3', {}, 'Lo que falta'), h('p', {}, 'Ningún resultado se ha validado en campo todavía. Úsalo para decidir dónde mirar.')], [boton('Listo', cerrarModal, 'primary')]); };
 
 /* ---------- Celular: subir y bajar el panel ---------- */
