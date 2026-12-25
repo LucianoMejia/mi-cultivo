@@ -25,17 +25,17 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Mi Cultivo">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="logo.svg?v=1.1.0" type="image/svg+xml">
-<link rel="apple-touch-icon" href="icon-180.png?v=1.1.0">
+<link rel="icon" href="logo.svg?v=1.2.0" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png?v=1.2.0">
 <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="vendor/leaflet.css">
-<link rel="stylesheet" href="styles.css?v=1.1.0">
+<link rel="stylesheet" href="styles.css?v=1.2.0">
 </head>
 <body>
 <main id="mapa" aria-label="Mapa de lotes"></main>
 
 <div class="bar brand">
-  <img src="logo.svg?v=1.1.0" alt="" class="brand-logo"><span class="brand-name">Mi Cultivo</span>
+  <img src="logo.svg?v=1.2.0" alt="" class="brand-logo"><span class="brand-name">Mi Cultivo</span>
   <span class="sep" aria-hidden="true"></span>
   <button class="lote-btn" id="lotesBtn" type="button" aria-haspopup="true" aria-expanded="false"><span id="loteNombre">Lotes</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg></button>
   <button class="btn primary marcar" id="marcarBtn" type="button" aria-label="Marcar un lote en el mapa" data-tip="Marcar un lote|Busca tu finca en el mapa y toca las esquinas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Marcar lote</span></button>
@@ -48,12 +48,13 @@
   <button class="ib" id="centrarBtn" type="button" aria-label="Ver el lote completo" data-tip="Ver el lote|Vuelve al lote activo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V5a1 1 0 0 1 1-1h4M15 4h4a1 1 0 0 1 1 1v4M20 15v4a1 1 0 0 1-1 1h-4M9 20H5a1 1 0 0 1-1-1v-4"/></svg></button>
   <span class="sep" aria-hidden="true"></span>
   <button class="ib solo-pc" id="instalarBtn" type="button" aria-label="Instalar Mi Cultivo" data-tip="Instalar como app|Ábrela desde tu escritorio, incluso sin internet" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg></button>
-  <button class="ib solo-pc" id="compartirBtn" type="button" aria-label="Compartir" data-tip="Compartir|Tu lote como imagen o el enlace de la app"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M8 8l4-4 4 4"/><path d="M6 11H5a1 1 0 0 0-1 1v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7a1 1 0 0 0-1-1h-1"/></svg></button>
+  <button class="ib con-texto solo-pc" id="compartirBtn" type="button" aria-label="Compartir Mi Cultivo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M8 8l4-4 4 4"/><path d="M6 11H5a1 1 0 0 0-1 1v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7a1 1 0 0 0-1-1h-1"/></svg><span>Compartir</span></button>
   <button class="ib" id="menuBtn" type="button" aria-label="Menú" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
 </div>
 <div class="pop" id="menuPop" role="menu" aria-label="Menú">
   <button class="item" id="mTema" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z"/></svg><span>Modo oscuro</span></button>
-  <button class="item" id="mCompartir" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M8 8l4-4 4 4"/><path d="M6 11H5a1 1 0 0 0-1 1v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7a1 1 0 0 0-1-1h-1"/></svg><span>Compartir</span></button>
+  <button class="item" id="mCompartir" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M8 8l4-4 4 4"/><path d="M6 11H5a1 1 0 0 0-1 1v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7a1 1 0 0 0-1-1h-1"/></svg><span>Compartir Mi Cultivo</span></button>
+  <button class="item" id="mCompartirLote" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="9" cy="9.5" r="1.5"/><path d="m5 17 4.5-4.5 3 3 2.5-2.5 4 4"/></svg><span>Compartir este lote</span></button>
   <button class="item" id="mInstalar" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg><span>Instalar como app</span></button>
   <hr>
   <button class="item" id="mMetodos" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h10l4 4v12H5z"/><path d="M9 12h6M9 16h6"/></svg><span>Cómo se calcula</span></button>
@@ -64,6 +65,11 @@
 <!-- Capas y fechas -->
 <div class="dock" id="dock" hidden>
   <div class="leyenda" id="leyenda"></div>
+  <div class="bar tiempo" id="barraTiempo">
+    <button class="ib" id="playBtn" type="button" aria-label="Reproducir la serie" data-tip="Reproducir|Recorre las imágenes en orden y omite las que tienen posible bruma"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="i-play" d="M8 5.5v13l10.500-6.500z"/><path class="i-pausa" d="M9 6v12M15 6v12"/></svg></button>
+    <div class="linea-tiempo"><div class="marcas" id="marcasTiempo" aria-hidden="true"></div><input type="range" id="tiempo" step="1" aria-label="Fecha de la imagen"></div>
+    <button class="ib vel" id="velBtn" type="button" aria-label="Velocidad 1×" data-tip="Velocidad|Cambia entre 0,5×, 1×, 2× y 4×">1×</button>
+  </div>
   <div class="bar capas">
     <div class="seg" id="capas" role="radiogroup" aria-label="Capa del mapa"></div>
     <span class="sep" aria-hidden="true"></span>
@@ -111,11 +117,11 @@
 <input type="file" id="archCsv" accept=".csv,text/csv,text/plain" hidden>
 
 <script src="vendor/leaflet.js"></script>
-<script src="js/nucleo.js?v=1.1.0"></script>
-<script src="js/datos.js?v=1.1.0"></script>
-<script src="js/dron.js?v=1.1.0"></script>
-<script src="js/demo.js?v=1.1.0"></script>
-<script src="js/grafica.js?v=1.1.0"></script>
-<script src="js/app.js?v=1.1.0"></script>
+<script src="js/nucleo.js?v=1.2.0"></script>
+<script src="js/datos.js?v=1.2.0"></script>
+<script src="js/dron.js?v=1.2.0"></script>
+<script src="js/demo.js?v=1.2.0"></script>
+<script src="js/grafica.js?v=1.2.0"></script>
+<script src="js/app.js?v=1.2.0"></script>
 </body>
 </html>

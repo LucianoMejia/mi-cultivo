@@ -1,13 +1,13 @@
 /* Mi Cultivo: interfaz. Los cálculos están en nucleo.js y dron.js; las consultas, en datos.js. */
 (function(){
 'use strict';
-const MC = window.MC, L = window.L, VERSION = '1.1.0', URL_APP = 'https://lucianomejia.github.io/mi-cultivo/';
+const MC = window.MC, L = window.L, VERSION = '1.2.0', URL_APP = 'https://lucianomejia.github.io/mi-cultivo/';
 const $ = id => document.getElementById(id), num = MC.num, fecha = MC.fecha;
 const EN_MARCO = window.self !== window.top; // vista previa: sin red ni descargas
 const CICLO = { cana: 390, cilantro: 55, cimarron: 90, citricos: 365, papaya: 300, maracuya: 240, otro: 180 };
 const VENTANA = { cana: [152, 213] }; // caña: de 5 a 7 meses, como en CaneYield
 const ventana = c => VENTANA[c] || [Math.round(CICLO[c] * .4), Math.round(CICLO[c] * .7)];
-const NOVEDADES = [{ v: '1.1.0', f: '25 dic 2026', l: ['Instala Mi Cultivo como app en el celular o el computador.', 'Comparte tu lote como imagen, con su mapa, sus cifras y su curva de NDVI.', 'Redes y créditos en Menú, Acerca de Mi Cultivo.'] }, { v: '1.0.1', f: '25 dic 2026', l: ['Botón «Marcar lote» siempre a la vista: busca tu finca en el mapa y toca las esquinas.', 'Toca el primer punto para cerrar el lote.'] }, { v: '1.0.0', f: '25 dic 2026', l: ['Dibuja un lote y consulta su NDVI con Sentinel-2 y el radar de Sentinel-1.', 'Zonas atípicas para revisar en campo, con su ubicación.', 'Agua que gasta el cultivo y cuándo regar, con clima y pronóstico.', 'Fotos de dron: cobertura, surcos y despoblación.', 'Estimación de cosecha entrenada con tus propios registros.'] }];
+const NOVEDADES = [{ v: '1.2.0', f: '25 dic 2026', l: ['Reproduce la serie: mira cómo cambia tu lote imagen por imagen, detenla cuando quieras y elige la velocidad.', 'Arrastra la barra de tiempo para ir a cualquier fecha.', 'Compartir abre directamente el menú de tu dispositivo, o copia el enlace si no lo hay.', 'La imagen de tu lote está en Menú, Compartir este lote.'] }, { v: '1.1.0', f: '25 dic 2026', l: ['Instala Mi Cultivo como app en el celular o el computador.', 'Comparte tu lote como imagen, con su mapa, sus cifras y su curva de NDVI.', 'Redes y créditos en Menú, Acerca de Mi Cultivo.'] }, { v: '1.0.1', f: '25 dic 2026', l: ['Botón «Marcar lote» siempre a la vista: busca tu finca en el mapa y toca las esquinas.', 'Toca el primer punto para cerrar el lote.'] }, { v: '1.0.0', f: '25 dic 2026', l: ['Dibuja un lote y consulta su NDVI con Sentinel-2 y el radar de Sentinel-1.', 'Zonas atípicas para revisar en campo, con su ubicación.', 'Agua que gasta el cultivo y cuándo regar, con clima y pronóstico.', 'Fotos de dron: cobertura, surcos y despoblación.', 'Estimación de cosecha entrenada con tus propios registros.'] }];
 
 /* ---------- Utilidades de interfaz ---------- */
 function h(tag, p, ...hijos){ const e = document.createElement(tag); for(const k in p || {}){ const v = p[k]; if(v === undefined || v === null || v === false) continue; if(k === 'on') for(const n in v) e.addEventListener(n, v[n]); else if(k === 'class') e.className = v; else if(k === 'value') e.value = v; else e.setAttribute(k, v === true ? '' : v); } e.append(...hijos.flat().filter(x => x !== null && x !== undefined && x !== false)); return e; }
@@ -52,7 +52,7 @@ L.imageOverlay('data:image/jpeg;base64,' + DEMO.fondo.jpg, DEMO.fondo.limites, {
 if(!EN_MARCO) L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 20, maxNativeZoom: 18, attribution: 'Imágenes: Esri, Maxar, Earthstar Geographics' }).addTo(mapa);
 const gLotes = L.layerGroup().addTo(mapa), gZonas = L.layerGroup().addTo(mapa); let raster = null;
 const movil = () => innerWidth <= 760;
-const margen = () => movil() ? { paddingTopLeft: [24, 78], paddingBottomRight: [24, document.body.classList.contains('plegado') ? 210 : innerHeight * .56 + 110] } : { paddingTopLeft: [40, 84], paddingBottomRight: [document.body.classList.contains('dibujando') ? 40 : (innerWidth <= 1100 ? 360 : 400) + 44, 130] };
+const margen = () => movil() ? { paddingTopLeft: [24, 78], paddingBottomRight: [24, document.body.classList.contains('plegado') ? 262 : innerHeight * .56 + 162] } : { paddingTopLeft: [40, 84], paddingBottomRight: [document.body.classList.contains('dibujando') ? 40 : (innerWidth <= 1100 ? 360 : 400) + 44, 178] };
 const aL = a => a.map(p => [p[1], p[0]]);
 const verLote = () => { const l = lote(); if(l) mapa.fitBounds(L.latLngBounds(aL(l.anillo)), { ...margen(), maxZoom: 18, animate: !matchMedia('(prefers-reduced-motion: reduce)').matches }); };
 function pintarLotes(){ gLotes.clearLayers(); for(const l of S.lotes){ const act = l.id === S.activo; const p = L.polygon(aL(l.anillo), { color: '#fff', weight: act ? 2.5 : 1.5, opacity: act ? 1 : .75, fill: !act, fillOpacity: .08, interactive: !act }); if(!act) p.on('click', () => activar(l.id)).bindTooltip(document.createTextNode(l.nombre).textContent.replace(/[<>&]/g, '')); p.addTo(gLotes); } }
@@ -72,7 +72,7 @@ function pintarRaster(f){ // f(i) -> [r,g,b,a] o null
   const { W, H, m, c } = D.vista, cv = h('canvas', { width: W, height: H }), g = cv.getContext('2d'), im = g.createImageData(W, H), memo = new Map();
   for(let q = 0; q < W * H; q++){ const i = m[q]; if(i < 0) continue; let v = memo.get(i); if(v === undefined){ v = f(i); memo.set(i, v); } if(v){ im.data[q * 4] = v[0]; im.data[q * 4 + 1] = v[1]; im.data[q * 4 + 2] = v[2]; im.data[q * 4 + 3] = v[3] ?? 255; } }
   g.putImageData(im, 0, 0); g.globalCompositeOperation = 'destination-in'; g.beginPath(); lote().anillo.forEach((p, i) => g[i ? 'lineTo' : 'moveTo']((p[0] - c[0]) / (c[2] - c[0]) * W, (c[3] - p[1]) / (c[3] - c[1]) * H)); g.fill();
-  D.lienzo = cv; raster = L.imageOverlay(cv.toDataURL(), [[c[1], c[0]], [c[3], c[2]]], { className: 'raster', zIndex: 5 }).addTo(mapa);
+  D.lienzo = cv; raster = L.svgOverlay(cv, [[c[1], c[0]], [c[3], c[2]]], { className: 'raster', zIndex: 5 }).addTo(mapa);
 }
 const CAPAS = [['ndvi', 'NDVI'], ['fcv', 'Cobertura'], ['atip', 'Atípicas'], ['fallas', 'Fallas'], ['color', 'Foto']];
 const esc = () => D && D.obs && D.obs[k] || null;
@@ -86,8 +86,9 @@ async function rgbDe(e){
 }
 async function pintarCapa(){
   gZonas.clearLayers(); const e = esc(), ly = $('leyenda'), turno = ++pideColor; $('dock').hidden = !e; if(!e){ pintarRaster(null); return; }
-  $('capas').replaceChildren(...CAPAS.map(([c, t]) => h('button', { type: 'button', role: 'radio', 'aria-checked': String(c === capa), class: c === capa ? 'on' : '', on: { click: ev => { capa = c; pintarCapa(); const b = $('capas').querySelector('.on'); if(ev.detail === 0 && b) b.focus(); } } }, t)));
-  $('fecha').replaceChildren(fecha(e.d), h('small', {}, e.dudosa ? 'posible bruma' : e.limpio < .99 ? num(e.limpio * 100) + ' % visible' : 'sin nubes')); $('fPrev').disabled = k <= 0; $('fNext').disabled = k >= D.obs.length - 1;
+  const conFoco = $('capas').contains(document.activeElement);
+  $('capas').replaceChildren(...CAPAS.map(([c, t]) => h('button', { type: 'button', role: 'radio', 'aria-checked': String(c === capa), class: c === capa ? 'on' : '', on: { click: () => { capa = c; pintarCapa(); } } }, t))); if(conFoco) $('capas').querySelector('.on').focus({ preventScroll: true });
+  $('fecha').replaceChildren(fecha(e.d), h('small', {}, e.dudosa ? 'posible bruma' : e.limpio < .99 ? num(e.limpio * 100) + ' % visible' : 'sin nubes')); $('fPrev').disabled = k <= 0; $('fNext').disabled = k >= D.obs.length - 1; pintarTiempo(e);
   const muestra = c => h('em', { style: 'background:' + c }), rampa = (a, b) => [h('span', {}, a), h('i', { style: 'background:' + CSS_RAMPA }), h('span', {}, b)];
   if(capa === 'ndvi'){ pintarRaster(i => e.px[i] ? color(MC.abrir(e.px[i]) / .9) : null); ly.replaceChildren(h('b', {}, 'NDVI'), ...rampa('0', '0,9')); }
   if(capa === 'fcv'){ pintarRaster(i => e.px[i] ? color(MC.fcv(MC.abrir(e.px[i]), MC.COBERTURA)) : null); ly.replaceChildren(h('b', {}, 'Suelo cubierto'), ...rampa('0 %', '100 %')); }
@@ -96,7 +97,37 @@ async function pintarCapa(){
   if(capa === 'color'){ pintarRaster(null); ly.replaceChildren('Color natural de Sentinel-2, 10 m por píxel'); try{ const f = await rgbDe(e); if(turno === pideColor && capa === 'color') pintarRaster(f); }catch(x){ if(turno === pideColor) ly.replaceChildren(EN_MARCO ? 'La vista previa no puede traer esta imagen' : 'No se pudo traer la imagen'); } }
 }
 const irFecha = i => { if(!D || !D.obs || !D.obs.length) return; k = Math.max(0, Math.min(D.obs.length - 1, i)); pintarCapa(); if(tab === 'cultivo') pintarTab(true); };
-$('fPrev').onclick = () => irFecha(k - 1); $('fNext').onclick = () => irFecha(k + 1);
+const saltar = i => { parar(); irFecha(i); };
+$('fPrev').onclick = () => saltar(k - 1); $('fNext').onclick = () => saltar(k + 1);
+
+/* ---------- Reproducir la serie ---------- */
+const VELOCIDADES = [.5, 1, 2, 4]; let velocidad = 1, marcha = null; // marcha: la reproducción en curso, o null
+const espera = ms => new Promise(si => setTimeout(si, ms));
+/* La barra va en días, no en número de imagen: los meses nublados se ven como huecos */
+function pintarTiempo(e){
+  const o = D.obs, a = o[0].d, b = o[o.length - 1].d, r = $('tiempo'); $('barraTiempo').hidden = o.length < 2; if(o.length < 2) return;
+  r.min = a; r.max = b; r.value = e.d; r.setAttribute('aria-valuetext', fecha(e.d));
+  if(D.marcas !== o){ D.marcas = o; $('marcasTiempo').replaceChildren(...o.map(x => h('i', { class: x.dudosa ? 'dudosa' : '', style: 'left:' + (x.d - a) / (b - a) * 100 + '%' }))); }
+}
+function verMarcha(){ const si = !!marcha, b = $('playBtn'); b.classList.toggle('sonando', si); b.setAttribute('aria-label', si ? 'Detener la serie' : 'Reproducir la serie'); b.dataset.tip = si ? 'Detener|Se queda en la fecha que ves' : 'Reproducir|Recorre las imágenes en orden y omite las que tienen posible bruma'; $('fecha').setAttribute('aria-live', si ? 'off' : 'polite'); }
+function parar(){ if(!marcha) return; marcha = null; verMarcha(); }
+async function reproducir(){
+  if(marcha){ parar(); return; } if(!D || !D.obs || D.obs.length < 2) return;
+  const yo = marcha = {}, datos = D, sirve = i => i < datos.obs.length && !datos.obs[i].dudosa, sig = i => { do i++; while(i < datos.obs.length && !sirve(i)); return i; };
+  const sigue = () => marcha === yo && D === datos; verMarcha(); let fallos = 0, n = sig(k); if(n >= datos.obs.length){ n = sig(-1); irFecha(n); n = sig(n); }
+  while(n < datos.obs.length){
+    const t = performance.now(); let lista = true; if(capa === 'color') lista = await rgbDe(datos.obs[n]).then(() => true, () => false); if(!sigue()) break;
+    await espera(Math.max(30, 800 / velocidad - (performance.now() - t))); if(!sigue()) break;
+    if(lista || capa !== 'color'){ irFecha(n); fallos = 0; } else if(++fallos === 3){ aviso('No se pudieron traer las fotos de esta serie.'); break; }
+    n = sig(n);
+  }
+  if(marcha === yo) parar();
+}
+$('playBtn').onclick = reproducir;
+$('velBtn').onclick = () => { velocidad = VELOCIDADES[(VELOCIDADES.indexOf(velocidad) + 1) % VELOCIDADES.length]; const t = num(velocidad, velocidad < 1 ? 1 : 0) + '×'; $('velBtn').textContent = t; $('velBtn').setAttribute('aria-label', 'Velocidad ' + t); };
+$('tiempo').addEventListener('input', e => { parar(); const v = +e.target.value, i = D.obs.reduce((m, o, j) => Math.abs(o.d - v) < Math.abs(D.obs[m].d - v) ? j : m, 0); if(i !== k) irFecha(i); else pintarTiempo(D.obs[k]); });
+$('tiempo').addEventListener('keydown', e => { const n = { ArrowLeft: k - 1, ArrowDown: k - 1, ArrowRight: k + 1, ArrowUp: k + 1, PageDown: k - 5, PageUp: k + 5, Home: 0, End: Infinity }[e.key]; if(n === undefined) return; e.preventDefault(); saltar(n); });
+document.addEventListener('visibilitychange', () => { if(document.hidden) parar(); });
 
 /* ---------- Datos del lote ---------- */
 const deB64 = t => Uint8Array.from(atob(t), c => c.charCodeAt(0));
@@ -105,7 +136,7 @@ function datosEjemplo(){ const c0 = MC.dia(DEMO.clima.desde); return { rej: { ..
 const cortes = obs => { const u = obs.filter(o => !o.dudosa), r = []; for(let i = 1; i < u.length; i++) if(u[i - 1].ndvi - u[i].ndvi >= .25 && u[i].ndvi < .35) r.push(Math.round((u[i - 1].d + u[i].d) / 2)); return r; };
 function armar(x){ if(!x) return null; const o = { ...x }; o.obs = MC.depurar((x.escenas || []).filter(e => e.px)); o.rec = o.obs.length >= 2 ? MC.reconstruir(o.obs, x.s1 || []) : null; o.cortes = cortes(o.obs); return o; }
 async function activar(id, enfocar = true){
-  if(trabajo) trabajo.abort(); S.activo = id; guardar(); D = null; k = -1; F = null; pintarLotes(); pintarPanel(); pintarCapa(); if(enfocar) verLote();
+  parar(); if(trabajo) trabajo.abort(); S.activo = id; guardar(); D = null; k = -1; F = null; pintarLotes(); pintarPanel(); pintarCapa(); if(enfocar) verLote();
   const l = lote(); if(!l) return; const g = await MC.traerDatos(id); if(S.activo !== id) return; D = armar(g || (l.ejemplo ? datosEjemplo() : null)); if(D) k = D.obs.length - 1; pintarPanel(); pintarCapa();
 }
 let cargaT = null; const lectorTIFF = () => window.GeoTIFF ? Promise.resolve() : cargaT || (cargaT = new Promise((si, no) => { const s = h('script', { src: 'vendor/geotiff.js?v=3.0.5' }); s.onload = si; s.onerror = () => { cargaT = null; s.remove(); no(new MC.Aviso('No se pudo cargar el lector de imágenes.')); }; document.head.append(s); }));
@@ -159,7 +190,7 @@ function tabCultivo(l){
   const x = [D.obs[0].d - 4, D.obs[D.obs.length - 1].d + 4];
   const serie = R && grafica({ titulo: 'Serie de NDVI del lote', h: 190, tiempo: true, x, y: [0, 1], marcasY: [0, .25, .5, .75, 1], decY: 2, sel: e.d, lineasV: D.cortes.map(d => ({ x: d, n: 'corte' })),
     capas: [{ t: 'banda', d: R.serie.map(p => ({ x: p.d, y: p.ndvi })), err: R.rmse || 0, color: 'var(--accent)' }, { t: 'linea', d: R.serie.map(p => ({ x: p.d, y: p.ndvi })), color: 'var(--accent)', ancho: 1.5, op: .65 }, { t: 'puntos', d: D.obs.map(o => ({ x: o.d, y: o.ndvi, hueco: o.dudosa })), color: 'var(--accent)' }],
-    leer: q => { const d = Math.max(D.obs[0].d, Math.min(D.obs[D.obs.length - 1].d, Math.round(q))), c = cercana(D.obs, d); return Math.abs(c.d - d) <= 2 ? { x: c.d, lineas: [fecha(c.d), 'NDVI observado ' + num(c.ndvi, 2), c.dudosa ? 'Posible bruma' : num(c.limpio * 100) + ' % despejado'] } : { x: d, lineas: [fecha(d), 'NDVI estimado ' + num(R.en(d), 2)] }; }, clic: q => irFecha(D.obs.indexOf(cercana(D.obs, q))) });
+    leer: q => { const d = Math.max(D.obs[0].d, Math.min(D.obs[D.obs.length - 1].d, Math.round(q))), c = cercana(D.obs, d); return Math.abs(c.d - d) <= 2 ? { x: c.d, lineas: [fecha(c.d), 'NDVI observado ' + num(c.ndvi, 2), c.dudosa ? 'Posible bruma' : num(c.limpio * 100) + ' % despejado'] } : { x: d, lineas: [fecha(d), 'NDVI estimado ' + num(R.en(d), 2)] }; }, clic: q => saltar(D.obs.indexOf(cercana(D.obs, q))) });
   const txtR = !R || !R.rmse ? 'Hay pocas fechas para medir el error de la línea.' : 'Entre fechas el valor es estimado, con un error típico de ±' + num(R.rmse, 2) + '. ' + (!R.conRadar ? (D.falloR || 'No hay suficiente radar para apoyar la estimación.') : R.peso > 0 ? 'El radar ayudó: sin él sería ±' + num(R.rmseSolo, 2) + '.' : 'Se probó corregirla con radar y no mejoró en este lote, así que no se usa.');
   const s1 = (D.s1 || []).filter(o => o.d >= x[0] && o.d <= x[1]), vh = s1.map(o => o.vh);
   const radar = s1.length > 3 && grafica({ titulo: 'Señal de radar VH', h: 110, tiempo: true, x, y: [Math.floor(Math.min(...vh)) - .5, Math.ceil(Math.max(...vh)) + .5], marcasY: [Math.ceil(Math.min(...vh)), Math.floor(Math.max(...vh))], sel: e.d, capas: [{ t: 'linea', d: s1.map(o => ({ x: o.d, y: o.vh })), color: 'var(--ink-soft)', ancho: 1.5 }], leer: q => { const c = cercana(s1, q); return { x: c.d, lineas: [fecha(c.d), 'VH ' + num(c.vh, 1) + ' dB', 'VV ' + num(c.vv, 1) + ' dB'] }; } });
@@ -278,7 +309,7 @@ function menuLotes(){
 }
 let dib = null;
 function dibujar(l){
-  if(dib) terminarDibujo(); document.body.classList.add('dibujando'); pintarRaster(null); gZonas.clearLayers(); const g = L.layerGroup().addTo(mapa); dib = { l, p: l ? l.anillo.map(q => [...q]) : [], g }; $('dibujo').hidden = false; dibujarPuntos(); if(l) verLote(); else if(EN_MARCO) aviso('En la vista previa solo se ve el mapa alrededor del ejemplo.'); }
+  parar(); if(dib) terminarDibujo(); document.body.classList.add('dibujando'); pintarRaster(null); gZonas.clearLayers(); const g = L.layerGroup().addTo(mapa); dib = { l, p: l ? l.anillo.map(q => [...q]) : [], g }; $('dibujo').hidden = false; dibujarPuntos(); if(l) verLote(); else if(EN_MARCO) aviso('En la vista previa solo se ve el mapa alrededor del ejemplo.'); }
 $('marcarBtn').onclick = () => { cerrarPops(); dibujar(); };
 function dibujarPuntos(){ const { p, g } = dib; g.clearLayers(); const linea = L.polygon(aL(p), { color: '#fff', weight: 2.5, fillColor: '#0071E3', fillOpacity: .22, interactive: false }).addTo(g);
   p.forEach((q, i) => L.marker([q[1], q[0]], { draggable: true, icon: L.divIcon({ className: 'vertice' }) }).on('drag', e => { p[i] = [e.latlng.lng, e.latlng.lat]; linea.setLatLngs(aL(p)); textoDib(); }).on('click', () => { if(i === 0 && !$('dibListo').disabled) $('dibListo').click(); }).addTo(g)); textoDib(); }
@@ -313,7 +344,7 @@ const POPS = [['lotesBtn', 'lotesPop'], ['menuBtn', 'menuPop']];
 function cerrarPops(){ for(const [b, p] of POPS){ $(p).classList.remove('show'); $(b).setAttribute('aria-expanded', 'false'); } }
 for(const [b, p] of POPS) $(b).onclick = e => { e.stopPropagation(); const ab = $(p).classList.contains('show'); cerrarPops(); if(ab) return; if(p === 'lotesPop') menuLotes(); $(p).classList.add('show'); $(b).setAttribute('aria-expanded', 'true'); };
 document.addEventListener('pointerdown', e => { if(!e.target.closest('.pop,#lotesBtn,#menuBtn')) cerrarPops(); });
-document.addEventListener('keydown', e => { if(e.key === 'Escape'){ if($('modalBg').classList.contains('show')) cerrarModal(); else if(dib) $('dibCancelar').click(); else cerrarPops(); return; } if(e.target.closest('input,select,textarea,[role=tablist]') || $('modalBg').classList.contains('show') || dib || e.ctrlKey || e.metaKey) return; if(e.key === ',' ) irFecha(k - 1); if(e.key === '.') irFecha(k + 1); });
+document.addEventListener('keydown', e => { if(e.key === 'Escape'){ if($('modalBg').classList.contains('show')) cerrarModal(); else if(dib) $('dibCancelar').click(); else cerrarPops(); return; } if(e.target.closest('input,select,textarea,[role=tablist]') || $('modalBg').classList.contains('show') || dib || e.ctrlKey || e.metaKey) return; if(e.key === ',') saltar(k - 1); if(e.key === '.') saltar(k + 1); if(e.key === ' ' && e.target === document.body){ e.preventDefault(); reproducir(); } });
 $('centrarBtn').onclick = verLote;
 $('ubicarBtn').onclick = () => { if(!navigator.geolocation || EN_MARCO){ aviso('La ubicación no está disponible aquí.'); return; } navigator.geolocation.getCurrentPosition(p => mapa.setView([p.coords.latitude, p.coords.longitude], 17), () => aviso('No se pudo saber dónde estás. Revisa el permiso de ubicación.'), { enableHighAccuracy: true, timeout: 12000 }); };
 $('buscarBtn').onclick = () => { const q = entrada({ type: 'search', placeholder: 'Palmira, o 3.567, -76.348', 'data-foco': true }), r = h('ul', { class: 'filas' }), ir = (a, b) => { cerrarModal(); mapa.setView([a, b], 15); };
@@ -324,7 +355,6 @@ $('mTema').onclick = () => { S.tema = document.body.classList.contains('dark') ?
 /* ---------- Compartir ---------- */
 const bajar = (blob, nombre) => { const a = h('a', { href: URL.createObjectURL(blob), download: nombre }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); };
 const copiarEnlace = async () => { try{ await navigator.clipboard.writeText(URL_APP); aviso('Enlace copiado'); }catch(e){ aviso('No se pudo copiar. El enlace es ' + URL_APP); } };
-async function mandar(blob, nombre, datos){ const f = blob && new File([blob], nombre, { type: blob.type }), con = f && navigator.canShare && navigator.canShare({ files: [f] }); try{ await navigator.share(con ? { files: [f], title: datos.title, text: datos.text + ' ' + datos.url } : datos); }catch(e){ if(e.name !== 'AbortError') copiarEnlace(); } }
 const cargarImg = src => new Promise((si, no) => { const i = new Image(); i.onload = () => si(i); i.onerror = no; i.src = src; });
 /* Tarjeta vertical con el lote. No lleva coordenadas ni el mapa de fondo. */
 async function tarjetaLote(){
@@ -342,14 +372,18 @@ async function tarjetaLote(){
   try{ g.imageSmoothingEnabled = true; g.drawImage(await cargarImg('logo.svg?v=' + VERSION), 72, 1252, 56, 56); }catch(x){ /* sin logo */ } T('Mi Cultivo', 144, 1291, 32, 700, '#1D1D1F'); T('Contiene datos de Copernicus Sentinel', W - 72, 1289, 23, 400, '#6E6E73', 'right');
   return new Promise(si => cv.toBlob(si, 'image/png'));
 }
-async function compartir(){
-  cerrarPops(); const l = lote(), b = await tarjetaLote().catch(() => null), nombre = 'mi-cultivo-' + limpio(l ? l.nombre : '') + '.png', og = EN_MARCO ? null : await fetch('og-image.jpg').then(r => r.ok ? r.blob() : null).catch(() => null), puede = !!navigator.share && !EN_MARCO, app = { title: 'Mi Cultivo', text: 'Mira el vigor y el agua de tus lotes desde el satélite.', url: URL_APP };
-  const u = b && URL.createObjectURL(b), copiar = async () => { try{ await navigator.clipboard.write([new ClipboardItem({ 'image/png': b })]); aviso('Imagen copiada'); }catch(e){ aviso('No se pudo copiar la imagen en este navegador.'); } };
-  modal('Compartir', [b ? h('img', { src: u, class: 'tarjeta', alt: 'Tarjeta de ' + l.nombre + ' con su mapa, sus cifras y la curva de NDVI' }) : h('p', {}, 'Cuando este lote tenga imágenes podrás compartirlo como tarjeta.'), b ? h('p', { class: 'nota' }, 'Lleva la capa y la fecha que tienes en el mapa. No incluye la ubicación.') : null,
-    b ? h('div', { class: 'acciones' }, puede ? boton('Compartir imagen', () => mandar(b, nombre, { title: l.nombre, text: l.nombre + ' en Mi Cultivo.', url: URL_APP }), 'primary', 'subir') : null, EN_MARCO ? null : boton('Descargar', () => bajar(b, nombre), puede ? '' : 'primary', 'bajar'), boton('Copiar imagen', copiar)) : null,
-    h('h3', {}, 'Invita a otros a usar la app'), h('div', { class: 'acciones' }, puede ? boton('Compartir la app', () => mandar(og, 'mi-cultivo.jpg', app), '', 'subir') : null, h('a', { class: 'btn', href: 'https://wa.me/?text=' + encodeURIComponent(app.text + ' ' + URL_APP), target: '_blank', rel: 'noopener' }, 'WhatsApp'), boton('Copiar enlace', copiarEnlace))], [boton('Listo', cerrarModal)], () => u && URL.revokeObjectURL(u));
+/* Igual que en Mi QR: menú de compartir del sistema y, si no existe, copiar. */
+async function compartirApp(){
+  cerrarPops(); if(!navigator.share || EN_MARCO){ copiarEnlace(); return; }
+  try{ await navigator.share({ title: 'Mi Cultivo', text: 'Mira el vigor y el agua de tus lotes desde el satélite:', url: URL_APP }); }catch(e){ if(e && e.name !== 'AbortError') aviso('No se pudo compartir'); }
 }
-$('mCompartir').onclick = $('compartirBtn').onclick = compartir;
+async function compartirLote(){
+  cerrarPops(); const l = lote(), b = await tarjetaLote().catch(() => null); if(!b){ aviso('Este lote aún no tiene imágenes para compartir.'); return; }
+  const f = new File([b], 'mi-cultivo-' + limpio(l.nombre) + '.png', { type: 'image/png' });
+  if(!EN_MARCO && navigator.canShare && navigator.canShare({ files: [f] })){ try{ await navigator.share({ files: [f], title: l.nombre }); }catch(e){ if(e && e.name !== 'AbortError') aviso('No se pudo compartir la imagen'); } return; }
+  try{ await navigator.clipboard.write([new ClipboardItem({ 'image/png': b })]); aviso('Imagen del lote copiada'); }catch(e){ if(EN_MARCO) aviso('La vista previa no permite copiar la imagen.'); else{ bajar(b, f.name); aviso('Imagen del lote descargada'); } }
+}
+$('mCompartir').onclick = $('compartirBtn').onclick = compartirApp; $('mCompartirLote').onclick = compartirLote;
 
 /* ---------- Instalar ---------- */
 let instalador = null; const instalada = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
@@ -372,7 +406,7 @@ const plegar = si => { document.body.classList.toggle('plegado', si); $('asa').s
 { let y0 = null; const a = $('asa'); a.addEventListener('pointerdown', e => { y0 = e.clientY; a.setPointerCapture(e.pointerId); }); a.addEventListener('pointerup', e => { const d = e.clientY - y0; y0 = null; plegar(Math.abs(d) < 8 ? !document.body.classList.contains('plegado') : d > 0); }); a.addEventListener('keydown', e => { if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); plegar(!document.body.classList.contains('plegado')); } }); }
 
 /* ---------- Ayuda al pasar el mouse ---------- */
-if(matchMedia('(hover:hover) and (pointer:fine)').matches){ let t; const c = $('tipcard'); document.addEventListener('pointerover', e => { const b = e.target.closest('[data-tip]'); clearTimeout(t); if(!b){ c.classList.remove('show'); return; } t = setTimeout(() => { const [a, p] = b.dataset.tip.split('|'); c.children[0].textContent = a; c.children[1].textContent = p || ''; const r = b.getBoundingClientRect(); c.style.left = Math.max(8, Math.min(innerWidth - 228, r.left + r.width / 2 - 110)) + 'px'; c.style.top = r.bottom + 10 + 'px'; c.classList.add('show'); }, 450); }); document.addEventListener('pointerdown', () => { clearTimeout(t); c.classList.remove('show'); }); }
+if(matchMedia('(hover:hover) and (pointer:fine)').matches){ let t; const c = $('tipcard'); document.addEventListener('pointerover', e => { const b = e.target.closest('[data-tip]'); clearTimeout(t); if(!b){ c.classList.remove('show'); return; } t = setTimeout(() => { const [a, p] = b.dataset.tip.split('|'); c.children[0].textContent = a; c.children[1].textContent = p || ''; const r = b.getBoundingClientRect(); c.style.left = Math.max(8, Math.min(innerWidth - 228, r.left + r.width / 2 - 110)) + 'px'; c.style.top = (r.top > innerHeight / 2 ? r.top - c.offsetHeight - 10 : r.bottom + 10) + 'px'; c.classList.add('show'); }, 450); }); document.addEventListener('pointerdown', () => { clearTimeout(t); c.classList.remove('show'); }); }
 
 addEventListener('resize', () => mapa.invalidateSize());
 if(!lote() && S.lotes[0]) S.activo = S.lotes[0].id;
