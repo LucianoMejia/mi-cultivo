@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Mi Cultivo</title>
+<meta name="claude:search" content="Plataforma de agricultura de precisión. Se dibuja un lote en el mapa y se ve su NDVI, cobertura vegetal, zonas atípicas, necesidad de agua y estimación de cosecha con imágenes Sentinel, clima y fotos de dron. Mapa a pantalla completa con paneles de vidrio.">
+<meta name="description" content="Monitoreo de cultivos con imágenes Sentinel-2 y Sentinel-1, clima abierto y fotos de dron: NDVI, cobertura, zonas atípicas, riego, despoblación y cosecha.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Mi Cultivo: monitoreo de lotes desde el satélite">
+<meta property="og:description" content="Dibuja tu lote y mira su vigor, su necesidad de agua y las zonas que conviene revisar.">
+<meta property="og:locale" content="es_CO">
+<meta name="theme-color" content="#F5F5F7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Mi Cultivo">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="logo.svg?v=1.0.0" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png?v=1.0.0">
+<link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="vendor/leaflet.css">
+<link rel="stylesheet" href="styles.css?v=1.0.0">
+</head>
+<body>
+<main id="mapa" aria-label="Mapa de lotes"></main>
+
+<div class="bar brand">
+  <img src="logo.svg?v=1.0.0" alt="" class="brand-logo"><span class="brand-name">Mi Cultivo</span>
+  <span class="sep" aria-hidden="true"></span>
+  <button class="lote-btn" id="lotesBtn" type="button" aria-haspopup="true" aria-expanded="false"><span id="loteNombre">Lotes</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg></button>
+</div>
+<div class="pop" id="lotesPop" role="menu" aria-label="Lotes"></div>
+
+<div class="bar topright" role="toolbar" aria-label="Opciones">
+  <button class="ib" id="buscarBtn" type="button" aria-label="Buscar un lugar" data-tip="Buscar un lugar|Escribe un municipio o coordenadas"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg></button>
+  <button class="ib" id="ubicarBtn" type="button" aria-label="Ir a mi ubicación" data-tip="Mi ubicación|Centra el mapa donde estás"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button>
+  <button class="ib" id="centrarBtn" type="button" aria-label="Ver el lote completo" data-tip="Ver el lote|Vuelve al lote activo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V5a1 1 0 0 1 1-1h4M15 4h4a1 1 0 0 1 1 1v4M20 15v4a1 1 0 0 1-1 1h-4M9 20H5a1 1 0 0 1-1-1v-4"/></svg></button>
+  <span class="sep" aria-hidden="true"></span>
+  <button class="ib" id="menuBtn" type="button" aria-label="Menú" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+</div>
+<div class="pop" id="menuPop" role="menu" aria-label="Menú">
+  <button class="item" id="mTema" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z"/></svg><span>Modo oscuro</span></button>
+  <button class="item" id="mCompartir" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M8 8l4-4 4 4"/><path d="M6 11H5a1 1 0 0 0-1 1v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7a1 1 0 0 0-1-1h-1"/></svg><span>Compartir Mi Cultivo</span></button>
+  <hr>
+  <button class="item" id="mMetodos" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h10l4 4v12H5z"/><path d="M9 12h6M9 16h6"/></svg><span>Cómo se calcula</span></button>
+  <button class="item" id="mNovedades" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 4.9L19 9.7l-5.2 1.8L12 16.5l-1.8-5L5 9.7l5.2-1.8z"/></svg><span>Novedades</span></button>
+  <button class="item" id="mAcerca" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.5v.01"/></svg><span>Acerca de Mi Cultivo</span></button>
+</div>
+
+<!-- Capas y fechas -->
+<div class="dock" id="dock" hidden>
+  <div class="leyenda" id="leyenda"></div>
+  <div class="bar capas">
+    <div class="seg" id="capas" role="radiogroup" aria-label="Capa del mapa"></div>
+    <span class="sep" aria-hidden="true"></span>
+    <button class="ib" id="fPrev" type="button" aria-label="Fecha anterior"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 6-6 6 6 6"/></svg></button>
+    <span class="fecha" id="fecha" aria-live="polite"></span>
+    <button class="ib" id="fNext" type="button" aria-label="Fecha siguiente"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 6 6 6-6 6"/></svg></button>
+  </div>
+</div>
+
+<!-- Dibujo del lote -->
+<div class="bar dibujo" id="dibujo" hidden>
+  <span id="dibTexto" aria-live="polite">Toca las esquinas del lote</span>
+  <span class="sep" aria-hidden="true"></span>
+  <button class="ib" id="dibDeshacer" type="button" aria-label="Quitar el último punto"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>
+  <button class="btn" id="dibCancelar" type="button">Cancelar</button>
+  <button class="btn primary" id="dibListo" type="button" disabled>Listo</button>
+</div>
+
+<!-- Panel del lote -->
+<section class="panel" id="panel" aria-label="Análisis del lote">
+  <button class="asa" id="asa" type="button" aria-label="Mostrar u ocultar el análisis" aria-expanded="true"><span></span></button>
+  <header class="phead">
+    <div><h1 id="pNombre"></h1><p id="pDatos"></p></div>
+    <button class="ib" id="pEditar" type="button" aria-label="Datos del lote" data-tip="Datos del lote|Cultivo, siembra, suelo y límites"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></button>
+    <button class="ib" id="pActualizar" type="button" aria-label="Consultar imágenes" data-tip="Consultar imágenes|Elige el periodo y trae las fechas nuevas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.3-4L4 9M4 4v5h5M4 13a8 8 0 0 0 14.3 4l1.700-2M20 20v-5h-5"/></svg></button>
+  </header>
+  <div class="avance" id="avance" hidden><div class="av-linea"><span id="avTexto"></span><button id="avCancelar" type="button">Cancelar</button></div><div class="av-barra"><i id="avBarra"></i></div></div>
+  <div class="seg tabs" id="tabs" role="tablist" aria-label="Análisis">
+    <button type="button" role="tab" data-t="cultivo">Cultivo</button><button type="button" role="tab" data-t="agua">Agua</button><button type="button" role="tab" data-t="foto">Foto de dron</button><button type="button" role="tab" data-t="cosecha">Cosecha</button>
+  </div>
+  <div class="cuerpo" id="cuerpo" role="tabpanel" tabindex="-1"></div>
+</section>
+
+<div class="modal-bg" id="modalBg" aria-hidden="true"><div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="modalT"></div></div>
+<div class="tipcard" id="tipcard" role="tooltip"><b></b><p></p></div>
+<div class="gtip" id="gtip" aria-hidden="true"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<input type="file" id="archLote" accept=".geojson,.json,.kml" hidden>
+<input type="file" id="archFoto" accept="image/*" hidden>
+<input type="file" id="archCsv" accept=".csv,text/csv,text/plain" hidden>
+
+<script src="vendor/leaflet.js"></script>
+<script src="js/nucleo.js?v=1.0.0"></script>
+<script src="js/datos.js?v=1.0.0"></script>
+<script src="js/dron.js?v=1.0.0"></script>
+<script src="js/demo.js?v=1.0.0"></script>
+<script src="js/grafica.js?v=1.0.0"></script>
+<script src="js/app.js?v=1.0.0"></script>
+</body>
+</html>
