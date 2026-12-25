@@ -1,13 +1,13 @@
 /* Mi Cultivo: interfaz. Los cálculos están en nucleo.js y dron.js; las consultas, en datos.js. */
 (function(){
 'use strict';
-const MC = window.MC, L = window.L, VERSION = '1.3.1', URL_APP = 'https://lucianomejia.github.io/mi-cultivo/';
+const MC = window.MC, L = window.L, VERSION = '1.3.2', URL_APP = 'https://lucianomejia.github.io/mi-cultivo/';
 const $ = id => document.getElementById(id), num = MC.num, fecha = MC.fecha;
 const EN_MARCO = window.self !== window.top; // vista previa: sin red ni descargas
 const CICLO = { cana: 390, cilantro: 55, cimarron: 90, citricos: 365, papaya: 300, maracuya: 240, otro: 180 };
 const VENTANA = { cana: [152, 213] }; // caña: de 5 a 7 meses, como en CaneYield
 const ventana = c => VENTANA[c] || [Math.round(CICLO[c] * .4), Math.round(CICLO[c] * .7)];
-const NOVEDADES = [{ v: '1.3.1', f: '25 dic 2026', l: ['En el celular puedes ocultar la barra de fechas y capas con la flecha, y volver a abrirla cuando quieras.', 'El panel se baja arrastrándolo desde el título, y el mapa tiene más espacio.'] }, { v: '1.3.0', f: '25 dic 2026', l: ['En la capa Foto cambia toda la imagen del satélite con la fecha, no solo el interior del lote.', '«Resaltar cambios» ajusta los colores del NDVI a tu lote.', 'Compara dos capas, fechas o satélites con una cortina sobre el mapa: bandas de Sentinel-2, radar de Sentinel-1 y Landsat.'] }, { v: '1.2.0', f: '25 dic 2026', l: ['Reproduce la serie: mira cómo cambia tu lote imagen por imagen, detenla cuando quieras y elige la velocidad.', 'Arrastra la barra de tiempo para ir a cualquier fecha.', 'Compartir abre directamente el menú de tu dispositivo, o copia el enlace si no lo hay.', 'La imagen de tu lote está en Menú, Compartir este lote.'] }, { v: '1.1.0', f: '25 dic 2026', l: ['Instala Mi Cultivo como app en el celular o el computador.', 'Comparte tu lote como imagen, con su mapa, sus cifras y su curva de NDVI.', 'Redes y créditos en Menú, Acerca de Mi Cultivo.'] }, { v: '1.0.1', f: '25 dic 2026', l: ['Botón «Marcar lote» siempre a la vista: busca tu finca en el mapa y toca las esquinas.', 'Toca el primer punto para cerrar el lote.'] }, { v: '1.0.0', f: '25 dic 2026', l: ['Dibuja un lote y consulta su NDVI con Sentinel-2 y el radar de Sentinel-1.', 'Zonas atípicas para revisar en campo, con su ubicación.', 'Agua que gasta el cultivo y cuándo regar, con clima y pronóstico.', 'Fotos de dron: cobertura, surcos y despoblación.', 'Estimación de cosecha entrenada con tus propios registros.'] }];
+const NOVEDADES = [{ v: '1.3.2', f: '25 dic 2026', l: ['En el computador también puedes ocultar la barra de fechas y capas, y el panel del lote, para ver el mapa completo.', 'Cuando salga una versión nueva te aparecerá un aviso con lo que cambió.'] }, { v: '1.3.1', f: '25 dic 2026', l: ['En el celular puedes ocultar la barra de fechas y capas con la flecha, y volver a abrirla cuando quieras.', 'El panel se baja arrastrándolo desde el título, y el mapa tiene más espacio.'] }, { v: '1.3.0', f: '25 dic 2026', l: ['En la capa Foto cambia toda la imagen del satélite con la fecha, no solo el interior del lote.', '«Resaltar cambios» ajusta los colores del NDVI a tu lote.', 'Compara dos capas, fechas o satélites con una cortina sobre el mapa: bandas de Sentinel-2, radar de Sentinel-1 y Landsat.'] }, { v: '1.2.0', f: '25 dic 2026', l: ['Reproduce la serie: mira cómo cambia tu lote imagen por imagen, detenla cuando quieras y elige la velocidad.', 'Arrastra la barra de tiempo para ir a cualquier fecha.', 'Compartir abre directamente el menú de tu dispositivo, o copia el enlace si no lo hay.', 'La imagen de tu lote está en Menú, Compartir este lote.'] }, { v: '1.1.0', f: '25 dic 2026', l: ['Instala Mi Cultivo como app en el celular o el computador.', 'Comparte tu lote como imagen, con su mapa, sus cifras y su curva de NDVI.', 'Redes y créditos en Menú, Acerca de Mi Cultivo.'] }, { v: '1.0.1', f: '25 dic 2026', l: ['Botón «Marcar lote» siempre a la vista: busca tu finca en el mapa y toca las esquinas.', 'Toca el primer punto para cerrar el lote.'] }, { v: '1.0.0', f: '25 dic 2026', l: ['Dibuja un lote y consulta su NDVI con Sentinel-2 y el radar de Sentinel-1.', 'Zonas atípicas para revisar en campo, con su ubicación.', 'Agua que gasta el cultivo y cuándo regar, con clima y pronóstico.', 'Fotos de dron: cobertura, surcos y despoblación.', 'Estimación de cosecha entrenada con tus propios registros.'] }];
 
 /* ---------- Utilidades de interfaz ---------- */
 function h(tag, p, ...hijos){ const e = document.createElement(tag); for(const k in p || {}){ const v = p[k]; if(v === undefined || v === null || v === false) continue; if(k === 'on') for(const n in v) e.addEventListener(n, v[n]); else if(k === 'class') e.className = v; else if(k === 'value') e.value = v; else e.setAttribute(k, v === true ? '' : v); } e.append(...hijos.flat().filter(x => x !== null && x !== undefined && x !== false)); return e; }
@@ -34,7 +34,8 @@ const limpio = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/
 const CLAVE = 'micultivo_v1', EJ = 'ejemplo', DEMO = window.MC_DEMO, HOY_DEMO = MC.dia('2026-12-25');
 const loteEjemplo = () => ({ id: EJ, nombre: 'Lote de ejemplo', cultivo: 'cana', anillo: DEMO.anillo, siembra: '', suelo: 'francoarcilloso', surco: 1.5, ef: .7, riegos: [], revisadas: {}, params: {}, ejemplo: true });
 let S = { lotes: [loteEjemplo()], activo: EJ, tema: '', cosechas: [] };
-try{ const g = JSON.parse(localStorage.getItem(CLAVE)); if(g && Array.isArray(g.lotes)) S = { ...S, ...g }; }catch(e){ /* primer uso o modo privado */ }
+let yaUsada = false; // había datos guardados: no es la primera visita
+try{ const g = JSON.parse(localStorage.getItem(CLAVE)); yaUsada = !!g; if(g && Array.isArray(g.lotes)) S = { ...S, ...g }; }catch(e){ /* primer uso o modo privado */ }
 const guardar = () => { try{ localStorage.setItem(CLAVE, JSON.stringify(S)); }catch(e){ aviso('Este navegador no deja guardar. Tus lotes se perderán al recargar.'); } };
 const lote = () => S.lotes.find(l => l.id === S.activo) || null;
 const cult = l => ({ ...MC.CULTIVOS[l.cultivo], ...l.params });
@@ -52,7 +53,7 @@ L.imageOverlay('data:image/jpeg;base64,' + DEMO.fondo.jpg, DEMO.fondo.limites, {
 if(!EN_MARCO) L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 20, maxNativeZoom: 18, attribution: 'Imágenes: Esri, Maxar, Earthstar Geographics' }).addTo(mapa);
 const gLotes = L.layerGroup().addTo(mapa), gZonas = L.layerGroup().addTo(mapa); let raster = null, cmp = null; // cmp: comparación abierta, o null
 const movil = () => innerWidth <= 760;
-const margen = () => movil() ? { paddingTopLeft: [24, 78], paddingBottomRight: [24, (document.body.classList.contains('plegado') ? 78 : innerHeight * .48) + ($('dock').offsetHeight || 160) + 26] } : { paddingTopLeft: [40, 84], paddingBottomRight: [document.body.classList.contains('dibujando') ? 40 : (innerWidth <= 1100 ? 360 : 400) + 44, 178] };
+const margen = () => movil() ? { paddingTopLeft: [24, 78], paddingBottomRight: [24, (document.body.classList.contains('plegado') ? 78 : innerHeight * .48) + ($('dock').offsetHeight || 160) + 26] } : { paddingTopLeft: [40, 84], paddingBottomRight: [document.body.classList.contains('dibujando') || document.body.classList.contains('sin-panel') ? 40 : (innerWidth <= 1100 ? 360 : 400) + 44, 178] };
 const aL = a => a.map(p => [p[1], p[0]]);
 let encuadrado = true; // falso cuando la persona mueve el mapa: entonces no se recoloca solo
 const verLote = () => { const l = lote(), m = margen(); if(!movil() && (cmp || document.body.classList.contains('sin-barras'))) m.paddingBottomRight[1] = $('dock').offsetHeight + 44; encuadrado = true; if(l) mapa.fitBounds(L.latLngBounds(aL(l.anillo)), { ...m, maxZoom: 18, animate: !matchMedia('(prefers-reduced-motion: reduce)').matches }); };
@@ -291,10 +292,10 @@ $('pActualizar').onclick = pedirPeriodo;
 /* ---------- Panel ---------- */
 const inicioCiclo = l => { const c = [l.siembra ? MC.dia(l.siembra) : -1, ...(D && D.cortes || [])].filter(x => x > 0); return c.length ? Math.max(...c) : null; };
 function pintarPanel(){
-  const l = lote(); $('panel').hidden = !l; $('loteNombre').textContent = l ? l.nombre : 'Lotes'; if(!l) return; $('pNombre').textContent = l.nombre;
+  const l = lote(); $('panel').hidden = $('panelBtn').hidden = !l; $('panelBtnT').textContent = l ? l.nombre : ''; $('loteNombre').textContent = l ? l.nombre : 'Lotes'; if(!l) return; $('pNombre').textContent = l.nombre;
   const i = inicioCiclo(l), hoy = D && D.hoy || MC.hoy(), ed = i ? hoy - i : 0; $('pDatos').textContent = [MC.CULTIVOS[l.cultivo].n, num(MC.areaHa(l.anillo), 1) + ' ha', i ? (ed > 75 ? num(ed / 30.4, 1) + ' meses' : ed + ' días') : null].filter(Boolean).join(' · '); pintarTab();
 }
-function elegirTab(t){ tab = t; pintarTab(); if(movil()) plegar(false); }
+function elegirTab(t){ tab = t; pintarTab(); if(movil()) plegar(false); else if(document.body.classList.contains('sin-panel')) verPanel(true); }
 $('tabs').querySelectorAll('button').forEach(b => b.onclick = () => elegirTab(b.dataset.t));
 $('tabs').addEventListener('keydown', e => { const B = [...$('tabs').children], i = B.indexOf(document.activeElement), n = e.key === 'ArrowRight' ? i + 1 : e.key === 'ArrowLeft' ? i - 1 : -1; if(i < 0 || n < 0 || n >= B.length) return; B[n].focus(); B[n].click(); });
 function pintarTab(quieto){ const c = $('cuerpo'), y = c.scrollTop; MC.ocultarTip(); $('tabs').querySelectorAll('button').forEach(b => { const o = b.dataset.t === tab; b.classList.toggle('on', o); b.setAttribute('aria-selected', String(o)); b.tabIndex = o ? 0 : -1; }); const v = { cultivo: tabCultivo, agua: tabAgua, foto: tabFoto, cosecha: tabCosecha }[tab](lote()); c.replaceChildren(...v.filter(Boolean)); c.scrollTop = quieto ? y : 0; }
@@ -326,7 +327,7 @@ function tabCultivo(l){
     h('div', { class: 'acciones' }, boton('Serie en CSV', csvSerie, '', 'bajar'), an.zonas.length ? boton('Zonas en GeoJSON', geoZonas, '', 'bajar') : null)];
 }
 function verZona(z, i, clave){
-  const l = lote(); capa = 'atip'; pintarCapa(); mapa.setView([z.lat, z.lon], Math.max(16, mapa.getZoom()), { animate: true }); if(!movil()) mapa.panBy([(innerWidth <= 1100 ? 360 : 400) / 2, 0], { animate: false });
+  const l = lote(); capa = 'atip'; pintarCapa(); mapa.setView([z.lat, z.lon], Math.max(16, mapa.getZoom()), { animate: true }); if(!movil() && !document.body.classList.contains('sin-panel')) mapa.panBy([(innerWidth <= 1100 ? 360 : 400) / 2, 0], { animate: false });
   const coord = z.lat.toFixed(5) + ', ' + z.lon.toFixed(5), nota = entrada({ type: 'text', maxlength: 200, placeholder: 'Lo que encontraste' }, (l.revisadas || {})[clave] || '');
   modal('Zona ' + (i + 1), [h('p', {}, num(z.ha, 2) + ' ha con NDVI ' + num(Math.abs(z.dif), 2) + (z.signo < 0 ? ' por debajo' : ' por encima') + ' del resto del lote. ' + (z.reciente ? 'Respecto a su propio pasado cambió ' + num(Math.abs(z.cambio), 2) + '.' : 'No cambió mucho frente a las fechas anteriores.')), h('p', { style: 'margin-top:12px' }, 'Ubicación: ', h('a', { href: 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(coord), target: '_blank', rel: 'noopener' }, coord)), campo('zNota', 'Resultado de la visita', nota, 'Se guarda en este dispositivo.')],
     [boton('Cerrar', cerrarModal), boton('Marcar revisada', () => { l.revisadas = { ...(l.revisadas || {}), [clave]: nota.value.trim() || 'Revisada' }; guardar(); cerrarModal(); pintarTab(true); }, 'primary')]);
@@ -537,6 +538,9 @@ const plegar = (si, quieto) => { document.body.classList.toggle('plegado', si); 
 function verBarras(si){ document.body.classList.toggle('sin-barras', !si); if(!cmp){ S.sinBarras = !si; guardar(); } recolocar(); (si ? $(cmp ? 'cmpOcultar' : 'ocultarBtn') : $('miniVer')).focus({ preventScroll: true }); }
 $('ocultarBtn').onclick = $('cmpOcultar').onclick = () => verBarras(false); $('miniVer').onclick = $('miniTexto').onclick = () => verBarras(true); $('miniPlay').onclick = reproducir;
 document.body.classList.toggle('sin-barras', !!S.sinBarras);
+/* En pantallas anchas el panel se guarda a la derecha; en celular se pliega hacia abajo */
+function verPanel(si){ document.body.classList.toggle('sin-panel', !si); S.sinPanel = !si; guardar(); recolocar(); $(si ? 'panelOcultar' : 'panelBtn').focus({ preventScroll: true }); }
+$('panelOcultar').onclick = () => verPanel(false); $('panelBtn').onclick = () => verPanel(true); document.body.classList.toggle('sin-panel', !!S.sinPanel); if(S.sinPanel) recolocar();
 mapa.on('dragstart', () => { encuadrado = false; }); for(const t of ['wheel', 'dblclick']) mapa.getContainer().addEventListener(t, () => { encuadrado = false; }, { passive: true }); mapa.getContainer().addEventListener('touchstart', e => { if(e.touches.length > 1) encuadrado = false; }, { passive: true });
 
 /* ---------- Ayuda al pasar el mouse ---------- */
@@ -545,5 +549,21 @@ if(matchMedia('(hover:hover) and (pointer:fine)').matches){ let t; const c = $('
 addEventListener('resize', () => { mapa.invalidateSize(); recolocar(); });
 if(!lote() && S.lotes[0]) S.activo = S.lotes[0].id;
 activar(S.activo);
-if('serviceWorker' in navigator && !EN_MARCO && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+
+/* ---------- Avisos de versión, como en Mi QR ---------- */
+const VISTA = 'micultivo_version_vista', cmpVer = (a, b) => { const x = a.split('.').map(Number), y = b.split('.').map(Number); for(let i = 0; i < 3; i++) if((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) - (y[i] || 0); return 0; };
+let relojWn = 0;
+function cerrarAviso(){ clearTimeout(relojWn); $('avisoV').classList.remove('show'); }
+function abrirAviso(titulo, sub, hijos, accion){
+  clearTimeout(relojWn); const x = $('avisoV'), t = $('avisoAbrir'); x.classList.remove('abierto'); t.setAttribute('aria-expanded', 'false'); $('avisoTitulo').replaceChildren(titulo, h('small', {}, sub)); $('avisoLista').replaceChildren(...hijos); x.classList.toggle('con-lista', hijos.length > 0); $('avisoAccion').hidden = !accion; $('avisoAccion').onclick = accion || null; t.disabled = !hijos.length; x.classList.add('show');
+}
+$('avisoAbrir').onclick = () => { clearTimeout(relojWn); $('avisoAbrir').setAttribute('aria-expanded', String($('avisoV').classList.toggle('abierto'))); }; $('avisoCerrar').onclick = cerrarAviso;
+{ let vista = null; try{ vista = localStorage.getItem(VISTA); localStorage.setItem(VISTA, VERSION); }catch(e){ vista = VERSION; }
+  if(vista !== VERSION && (vista || yaUsada)){ const n = vista ? NOVEDADES.filter(q => cmpVer(q.v, vista) > 0).slice(0, 6) : [NOVEDADES[0]];
+    if(n.length) setTimeout(() => { abrirAviso('¡Mi Cultivo se actualizó!', (n.length > 1 ? n.length + ' actualizaciones' : 'Versión ' + VERSION) + ' · ver novedades', n.flatMap(q => [n.length > 1 ? h('h3', {}, 'Versión ' + q.v) : null, h('ul', {}, q.l.map(t => h('li', {}, t)))]).filter(Boolean)); relojWn = setTimeout(cerrarAviso, 20000); }, 600); } }
+/* Si sale una versión nueva con la app abierta, se ofrece recargar; nunca recarga sola */
+if('serviceWorker' in navigator && !EN_MARCO && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(reg => {
+  reg.addEventListener('updatefound', () => { const n = reg.installing, habia = !!navigator.serviceWorker.controller; if(n && habia) n.addEventListener('statechange', () => { if(n.state === 'activated') abrirAviso('Hay una versión nueva', 'Tus lotes y registros se conservan', [], () => location.reload()); }); });
+  let ultima = Date.now(); const mirar = () => { if(document.hidden || Date.now() - ultima < 10 * 60e3) return; ultima = Date.now(); reg.update().catch(() => {}); }; document.addEventListener('visibilitychange', mirar); setInterval(mirar, 15 * 60e3);
+}).catch(() => {});
 })();

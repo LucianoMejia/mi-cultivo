@@ -25,17 +25,17 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Mi Cultivo">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="logo.svg?v=1.3.1" type="image/svg+xml">
-<link rel="apple-touch-icon" href="icon-180.png?v=1.3.1">
+<link rel="icon" href="logo.svg?v=1.3.2" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png?v=1.3.2">
 <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="vendor/leaflet.css">
-<link rel="stylesheet" href="styles.css?v=1.3.1">
+<link rel="stylesheet" href="styles.css?v=1.3.2">
 </head>
 <body>
 <main id="mapa" aria-label="Mapa de lotes"></main>
 
 <div class="bar brand">
-  <img src="logo.svg?v=1.3.1" alt="" class="brand-logo"><span class="brand-name">Mi Cultivo</span>
+  <img src="logo.svg?v=1.3.2" alt="" class="brand-logo"><span class="brand-name">Mi Cultivo</span>
   <span class="sep" aria-hidden="true"></span>
   <button class="lote-btn" id="lotesBtn" type="button" aria-haspopup="true" aria-expanded="false"><span id="loteNombre">Lotes</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg></button>
   <button class="btn primary marcar" id="marcarBtn" type="button" aria-label="Marcar un lote en el mapa" data-tip="Marcar un lote|Busca tu finca en el mapa y toca las esquinas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Marcar lote</span></button>
@@ -94,7 +94,7 @@
     <button class="ib vel" id="velBtn" type="button" aria-label="Velocidad 1×" data-tip="Velocidad|Cambia entre 0,5×, 1×, 2× y 4×">1×</button>
     <span class="sep" aria-hidden="true"></span>
     <button class="ib con-texto" id="compararBtn" type="button" aria-label="Comparar bandas, fechas o satélites"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18"/><path d="M9 6H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h4M15 6h4a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-4" /><path d="M16 10v4"/></svg><span>Comparar</span></button>
-    <button class="ib ocultar" id="ocultarBtn" type="button" aria-label="Ocultar la barra de fechas y capas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+    <button class="ib ocultar" id="ocultarBtn" type="button" aria-label="Ocultar la barra de fechas y capas" data-tip="Ocultar la barra|Queda en una línea con la capa y la fecha"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
   </div>
   <div class="bar capas">
     <div class="seg" id="capas" role="radiogroup" aria-label="Capa del mapa"></div>
@@ -121,12 +121,14 @@
 </div>
 
 <!-- Panel del lote -->
+<button class="bar panel-btn" id="panelBtn" type="button" aria-label="Mostrar el panel del lote"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14.500 6-6 6 6 6"/></svg><span id="panelBtnT"></span></button>
 <section class="panel" id="panel" aria-label="Análisis del lote">
   <button class="asa" id="asa" type="button" aria-label="Mostrar u ocultar el análisis" aria-expanded="true"><span></span></button>
   <header class="phead">
     <div><h1 id="pNombre"></h1><p id="pDatos"></p></div>
     <button class="ib" id="pEditar" type="button" aria-label="Datos del lote" data-tip="Datos del lote|Cultivo, siembra, suelo y límites"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></button>
     <button class="ib" id="pActualizar" type="button" aria-label="Consultar imágenes" data-tip="Consultar imágenes|Elige el periodo y trae las fechas nuevas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.3-4L4 9M4 4v5h5M4 13a8 8 0 0 0 14.3 4l1.700-2M20 20v-5h-5"/></svg></button>
+    <button class="ib" id="panelOcultar" type="button" aria-label="Ocultar el panel" data-tip="Ocultar el panel|Deja más espacio para el mapa"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 5v14M4 12h11M11.500 8.500 15 12l-3.500 3.500" /></svg></button>
   </header>
   <div class="avance" id="avance" hidden><div class="av-linea"><span id="avTexto"></span><button id="avCancelar" type="button">Cancelar</button></div><div class="av-barra"><i id="avBarra"></i></div></div>
   <div class="seg tabs" id="tabs" role="tablist" aria-label="Análisis">
@@ -143,18 +145,26 @@
     </div></template>
 <div class="tipcard" id="tipcard" role="tooltip"><b></b><p></p></div>
 <div class="gtip" id="gtip" aria-hidden="true"></div>
+<div class="aviso-v" id="avisoV" role="status">
+  <div class="aviso-cab">
+    <button class="aviso-abrir" id="avisoAbrir" type="button" aria-expanded="false" aria-controls="avisoCuerpo"><span id="avisoTitulo"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+    <button class="btn primary" id="avisoAccion" type="button" hidden>Actualizar</button>
+    <button class="ib" id="avisoCerrar" type="button" aria-label="Cerrar el aviso"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+  </div>
+  <div class="aviso-cuerpo" id="avisoCuerpo"><div id="avisoLista"></div></div>
+</div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <input type="file" id="archLote" accept=".geojson,.json,.kml" hidden>
 <input type="file" id="archFoto" accept="image/*" hidden>
 <input type="file" id="archCsv" accept=".csv,text/csv,text/plain" hidden>
 
 <script src="vendor/leaflet.js"></script>
-<script src="js/nucleo.js?v=1.3.1"></script>
-<script src="js/datos.js?v=1.3.1"></script>
-<script src="js/bandas.js?v=1.3.1"></script>
-<script src="js/dron.js?v=1.3.1"></script>
-<script src="js/demo.js?v=1.3.1"></script>
-<script src="js/grafica.js?v=1.3.1"></script>
-<script src="js/app.js?v=1.3.1"></script>
+<script src="js/nucleo.js?v=1.3.2"></script>
+<script src="js/datos.js?v=1.3.2"></script>
+<script src="js/bandas.js?v=1.3.2"></script>
+<script src="js/dron.js?v=1.3.2"></script>
+<script src="js/demo.js?v=1.3.2"></script>
+<script src="js/grafica.js?v=1.3.2"></script>
+<script src="js/app.js?v=1.3.2"></script>
 </body>
 </html>

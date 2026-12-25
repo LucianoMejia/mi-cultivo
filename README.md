@@ -1,6 +1,6 @@
 # Mi Cultivo
 
-Plataforma web de agricultura de precisión: dibujas un lote y ves su vigor, las zonas que conviene revisar, el agua que necesita y una estimación de cosecha. Prototipo 1.3.1.
+Plataforma web de agricultura de precisión: dibujas un lote y ves su vigor, las zonas que conviene revisar, el agua que necesita y una estimación de cosecha. Prototipo 1.3.2.
 
 Para abrirla, haz doble clic en `index.html` o publícala en GitHub Pages. No necesita servidor, claves ni compilación.
 
