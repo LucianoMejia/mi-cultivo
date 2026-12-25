@@ -61,13 +61,20 @@ MC.leerEscena = async (it, rej, senal) => {
   const limpio = ok / n; if(limpio < .6) return { id: it.id, d: it.d, limpio, px: null };
   const [red, nir] = await Promise.all([leer(it.red, rej, 10, null, senal), leer(it.nir, rej, 10, null, senal)]), px = new Uint8Array(w * h); let s = 0, c = 0;
   for(let i = 0; i < w * h; i++){ const y = (i / w) | 0; if(sucio[(y >> 1) * w2 + ((i % w) >> 1)] || !red[i] || !nir[i]) continue; const r = Math.max(1, red[i] - it.resta), q = Math.max(1, nir[i] - it.resta), v = (q - r) / (q + r); px[i] = MC.empacar(v); if(mascara[i]){ s += v; c++; } }
-  return c ? { id: it.id, d: it.d, limpio, ndvi: s / c, px, visual: it.visual } : { id: it.id, d: it.d, limpio: 0, px: null };
+  return c ? { id: it.id, d: it.d, limpio, ndvi: s / c, px, visual: it.visual, resta: it.resta } : { id: it.id, d: it.d, limpio: 0, px: null };
 };
 MC.cargarS2 = async (anillo, desde, hasta, previas, avance, senal) => {
   const items = await MC.buscarS2(anillo, desde, hasta, senal); if(!items.length) return { rej: null, escenas: [] };
   const rej = MC.rejilla(anillo, items[0].epsg); if(rej.n < 25) throw new Aviso('El lote es muy pequeño para Sentinel-2: necesita al menos 0,25 ha. Usa fotos de dron.');
   const escenas = await enCola(items, 6, it => previas && previas.get(it.id) || MC.leerEscena(it, rej, senal), avance, senal);
   return { rej, escenas };
+};
+MC.leerRaster = leer; MC.pedir = pedir; MC.enCola = enCola;
+/* Alrededores del lote a 20 m, para ver la foto completa de cada fecha y no solo el interior del lote */
+MC.entorno = r => { const cx = Math.round((r.x0 + r.x1) / 40) * 20, cy = Math.round((r.y0 + r.y1) / 40) * 20, a = Math.max(3500, Math.ceil((r.w * 5 + 800) / 20) * 20), b = Math.max(2600, Math.ceil((r.h * 5 + 800) / 20) * 20); return { epsg: r.epsg, x0: cx - a, x1: cx + a, y0: cy - b, y1: cy + b, w: a / 10, h: b / 10 }; };
+MC.leerEntorno = async (url, r) => {
+  const t = await raiz.GeoTIFF.fromUrl(url, { allowFullFile: false }), base = await t.getImage(), [ox, oy] = base.getOrigin(), im = await t.getImage(1), res = 10 * Math.round(base.getWidth() / im.getWidth()); if(res !== 20) throw new Error('resolución');
+  const a = Math.round((r.x0 - ox) / 20), b = Math.round((oy - r.y1) / 20); return im.readRasters({ window: [a, b, a + r.w, b + r.h], interleave: true, samples: [0, 1, 2] });
 };
 MC.leerColor = (url, rej, senal) => leer(url, rej, 10, [0, 1, 2], senal);
 

@@ -1,13 +1,13 @@
 /* Mi Cultivo: interfaz. Los cálculos están en nucleo.js y dron.js; las consultas, en datos.js. */
 (function(){
 'use strict';
-const MC = window.MC, L = window.L, VERSION = '1.2.0', URL_APP = 'https://lucianomejia.github.io/mi-cultivo/';
+const MC = window.MC, L = window.L, VERSION = '1.3.0', URL_APP = 'https://lucianomejia.github.io/mi-cultivo/';
 const $ = id => document.getElementById(id), num = MC.num, fecha = MC.fecha;
 const EN_MARCO = window.self !== window.top; // vista previa: sin red ni descargas
 const CICLO = { cana: 390, cilantro: 55, cimarron: 90, citricos: 365, papaya: 300, maracuya: 240, otro: 180 };
 const VENTANA = { cana: [152, 213] }; // caña: de 5 a 7 meses, como en CaneYield
 const ventana = c => VENTANA[c] || [Math.round(CICLO[c] * .4), Math.round(CICLO[c] * .7)];
-const NOVEDADES = [{ v: '1.2.0', f: '25 dic 2026', l: ['Reproduce la serie: mira cómo cambia tu lote imagen por imagen, detenla cuando quieras y elige la velocidad.', 'Arrastra la barra de tiempo para ir a cualquier fecha.', 'Compartir abre directamente el menú de tu dispositivo, o copia el enlace si no lo hay.', 'La imagen de tu lote está en Menú, Compartir este lote.'] }, { v: '1.1.0', f: '25 dic 2026', l: ['Instala Mi Cultivo como app en el celular o el computador.', 'Comparte tu lote como imagen, con su mapa, sus cifras y su curva de NDVI.', 'Redes y créditos en Menú, Acerca de Mi Cultivo.'] }, { v: '1.0.1', f: '25 dic 2026', l: ['Botón «Marcar lote» siempre a la vista: busca tu finca en el mapa y toca las esquinas.', 'Toca el primer punto para cerrar el lote.'] }, { v: '1.0.0', f: '25 dic 2026', l: ['Dibuja un lote y consulta su NDVI con Sentinel-2 y el radar de Sentinel-1.', 'Zonas atípicas para revisar en campo, con su ubicación.', 'Agua que gasta el cultivo y cuándo regar, con clima y pronóstico.', 'Fotos de dron: cobertura, surcos y despoblación.', 'Estimación de cosecha entrenada con tus propios registros.'] }];
+const NOVEDADES = [{ v: '1.3.0', f: '25 dic 2026', l: ['En la capa Foto cambia toda la imagen del satélite con la fecha, no solo el interior del lote.', '«Resaltar cambios» ajusta los colores del NDVI a tu lote.', 'Compara dos capas, fechas o satélites con una cortina sobre el mapa: bandas de Sentinel-2, radar de Sentinel-1 y Landsat.'] }, { v: '1.2.0', f: '25 dic 2026', l: ['Reproduce la serie: mira cómo cambia tu lote imagen por imagen, detenla cuando quieras y elige la velocidad.', 'Arrastra la barra de tiempo para ir a cualquier fecha.', 'Compartir abre directamente el menú de tu dispositivo, o copia el enlace si no lo hay.', 'La imagen de tu lote está en Menú, Compartir este lote.'] }, { v: '1.1.0', f: '25 dic 2026', l: ['Instala Mi Cultivo como app en el celular o el computador.', 'Comparte tu lote como imagen, con su mapa, sus cifras y su curva de NDVI.', 'Redes y créditos en Menú, Acerca de Mi Cultivo.'] }, { v: '1.0.1', f: '25 dic 2026', l: ['Botón «Marcar lote» siempre a la vista: busca tu finca en el mapa y toca las esquinas.', 'Toca el primer punto para cerrar el lote.'] }, { v: '1.0.0', f: '25 dic 2026', l: ['Dibuja un lote y consulta su NDVI con Sentinel-2 y el radar de Sentinel-1.', 'Zonas atípicas para revisar en campo, con su ubicación.', 'Agua que gasta el cultivo y cuándo regar, con clima y pronóstico.', 'Fotos de dron: cobertura, surcos y despoblación.', 'Estimación de cosecha entrenada con tus propios registros.'] }];
 
 /* ---------- Utilidades de interfaz ---------- */
 function h(tag, p, ...hijos){ const e = document.createElement(tag); for(const k in p || {}){ const v = p[k]; if(v === undefined || v === null || v === false) continue; if(k === 'on') for(const n in v) e.addEventListener(n, v[n]); else if(k === 'class') e.className = v; else if(k === 'value') e.value = v; else e.setAttribute(k, v === true ? '' : v); } e.append(...hijos.flat().filter(x => x !== null && x !== undefined && x !== false)); return e; }
@@ -48,13 +48,13 @@ media.addEventListener('change', ponTema); ponTema();
 /* ---------- Mapa ---------- */
 const mapa = L.map('mapa', { zoomControl: false, attributionControl: true, doubleClickZoom: false, maxZoom: 20 });
 mapa.attributionControl.setPrefix(false).setPosition('bottomleft'); mapa.setView([3.567, -76.348], 15);
-L.imageOverlay('data:image/jpeg;base64,' + DEMO.fondo.jpg, DEMO.fondo.limites, { attribution: 'Contiene datos de Copernicus Sentinel', zIndex: 0, className: 'fondo' }).addTo(mapa);
+L.imageOverlay('data:image/jpeg;base64,' + DEMO.fondo.jpg, DEMO.fondo.limites, { attribution: 'Contiene datos de Copernicus Sentinel', pane: 'tilePane', zIndex: 0, className: 'fondo' }).addTo(mapa);
 if(!EN_MARCO) L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 20, maxNativeZoom: 18, attribution: 'Imágenes: Esri, Maxar, Earthstar Geographics' }).addTo(mapa);
-const gLotes = L.layerGroup().addTo(mapa), gZonas = L.layerGroup().addTo(mapa); let raster = null;
+const gLotes = L.layerGroup().addTo(mapa), gZonas = L.layerGroup().addTo(mapa); let raster = null, cmp = null; // cmp: comparación abierta, o null
 const movil = () => innerWidth <= 760;
 const margen = () => movil() ? { paddingTopLeft: [24, 78], paddingBottomRight: [24, document.body.classList.contains('plegado') ? 262 : innerHeight * .56 + 162] } : { paddingTopLeft: [40, 84], paddingBottomRight: [document.body.classList.contains('dibujando') ? 40 : (innerWidth <= 1100 ? 360 : 400) + 44, 178] };
 const aL = a => a.map(p => [p[1], p[0]]);
-const verLote = () => { const l = lote(); if(l) mapa.fitBounds(L.latLngBounds(aL(l.anillo)), { ...margen(), maxZoom: 18, animate: !matchMedia('(prefers-reduced-motion: reduce)').matches }); };
+const verLote = () => { const l = lote(), m = margen(); if(cmp) m.paddingBottomRight[1] = $('dock').offsetHeight + (movil() ? 122 : 44); if(l) mapa.fitBounds(L.latLngBounds(aL(l.anillo)), { ...m, maxZoom: 18, animate: !matchMedia('(prefers-reduced-motion: reduce)').matches }); };
 function pintarLotes(){ gLotes.clearLayers(); for(const l of S.lotes){ const act = l.id === S.activo; const p = L.polygon(aL(l.anillo), { color: '#fff', weight: act ? 2.5 : 1.5, opacity: act ? 1 : .75, fill: !act, fillOpacity: .08, interactive: !act }); if(!act) p.on('click', () => activar(l.id)).bindTooltip(document.createTextNode(l.nombre).textContent.replace(/[<>&]/g, '')); p.addTo(gLotes); } }
 
 /* Rampas: suelo claro a verde oscuro, siempre de más claro a más oscuro */
@@ -62,41 +62,67 @@ const RAMPA = [[0, [246, 234, 208]], [.2, [226, 205, 150]], [.4, [178, 196, 104]
 const color = t => { t = Math.max(0, Math.min(1, t)); let i = 1; while(RAMPA[i][0] < t) i++; const [a, p] = RAMPA[i - 1], [b, q] = RAMPA[i], u = (t - a) / (b - a); return p.map((v, j) => Math.round(v + (q[j] - v) * u)); };
 const CSS_RAMPA = 'linear-gradient(90deg,' + RAMPA.map(([t, c]) => `rgb(${c}) ${t * 100}%`).join(',') + ')';
 /* Pasa de la rejilla UTM al mapa: cada píxel de salida busca su píxel de origen */
-function preparar(){
-  const r = D.rej, e = [[r.x0, r.y0], [r.x1, r.y0], [r.x0, r.y1], [r.x1, r.y1]].map(p => MC.deUTM(p[0], p[1], r.epsg)), c = MC.caja(e), z = Math.max(1, Math.min(6, Math.floor(760 / Math.max(r.w, r.h)))), W = Math.round(r.w * z), H = Math.round(r.h * z), m = new Int32Array(W * H);
-  for(let j = 0; j < H; j++) for(let i = 0; i < W; i++){ const [x, y] = MC.aUTM(c[0] + (i + .5) / W * (c[2] - c[0]), c[3] - (j + .5) / H * (c[3] - c[1]), r.epsg), a = Math.floor((x - r.x0) / 10), b = Math.floor((r.y1 - y) / 10); m[j * W + i] = a < 0 || b < 0 || a >= r.w || b >= r.h ? -1 : b * r.w + a; }
-  D.vista = { W, H, m, c };
+function vistaDe(r){
+  const e = [[r.x0, r.y0], [r.x1, r.y0], [r.x0, r.y1], [r.x1, r.y1]].map(p => MC.deUTM(p[0], p[1], r.epsg)), c = MC.caja(e), z = Math.max(1, Math.min(6, Math.floor(760 / Math.max(r.w, r.h)))), W = Math.round(r.w * z), H = Math.round(r.h * z), m = new Int32Array(W * H), paso = (r.x1 - r.x0) / r.w;
+  for(let j = 0; j < H; j++) for(let i = 0; i < W; i++){ const [x, y] = MC.aUTM(c[0] + (i + .5) / W * (c[2] - c[0]), c[3] - (j + .5) / H * (c[3] - c[1]), r.epsg), a = Math.floor((x - r.x0) / paso), b = Math.floor((r.y1 - y) / paso); m[j * W + i] = a < 0 || b < 0 || a >= r.w || b >= r.h ? -1 : b * r.w + a; }
+  return { W, H, m, c };
 }
-function pintarRaster(f){ // f(i) -> [r,g,b,a] o null
-  if(raster){ raster.remove(); raster = null; } if(D) D.lienzo = null; if(!f || !D || !D.rej) return; if(!D.vista) preparar();
-  const { W, H, m, c } = D.vista, cv = h('canvas', { width: W, height: H }), g = cv.getContext('2d'), im = g.createImageData(W, H), memo = new Map();
+function pintarEn({ W, H, m }, f){ // f(i) -> [r,g,b,a] o null
+  const cv = h('canvas', { width: W, height: H }), g = cv.getContext('2d'), im = g.createImageData(W, H), memo = new Map();
   for(let q = 0; q < W * H; q++){ const i = m[q]; if(i < 0) continue; let v = memo.get(i); if(v === undefined){ v = f(i); memo.set(i, v); } if(v){ im.data[q * 4] = v[0]; im.data[q * 4 + 1] = v[1]; im.data[q * 4 + 2] = v[2]; im.data[q * 4 + 3] = v[3] ?? 255; } }
-  g.putImageData(im, 0, 0); g.globalCompositeOperation = 'destination-in'; g.beginPath(); lote().anillo.forEach((p, i) => g[i ? 'lineTo' : 'moveTo']((p[0] - c[0]) / (c[2] - c[0]) * W, (c[3] - p[1]) / (c[3] - c[1]) * H)); g.fill();
-  D.lienzo = cv; raster = L.svgOverlay(cv, [[c[1], c[0]], [c[3], c[2]]], { className: 'raster', zIndex: 5 }).addTo(mapa);
+  g.putImageData(im, 0, 0); return cv;
 }
+function lienzoDe(f){
+  if(!D.vista) D.vista = vistaDe(D.rej); const { W, H, c } = D.vista, cv = pintarEn(D.vista, f), g = cv.getContext('2d');
+  g.globalCompositeOperation = 'destination-in'; g.beginPath(); lote().anillo.forEach((p, i) => g[i ? 'lineTo' : 'moveTo']((p[0] - c[0]) / (c[2] - c[0]) * W, (c[3] - p[1]) / (c[3] - c[1]) * H)); g.fill(); return cv;
+}
+const sobreMapa = (cv, op, v = D.vista) => { const c = v.c; return L.svgOverlay(cv, [[c[1], c[0]], [c[3], c[2]]], { className: 'raster', ...op }).addTo(mapa); };
+/* Foto de los alrededores en la fecha elegida; tapa el mapa base, que siempre es el mismo */
+let fondoFecha = null; const quitarFondo = () => { if(fondoFecha){ fondoFecha.remove(); fondoFecha = null; } };
+function pintarFondo(cv){ quitarFondo(); if(cv) fondoFecha = sobreMapa(cv, { pane: 'tilePane', zIndex: 10, className: 'fondo-fecha' }, D.vistaEnt); }
+function pintarRaster(f){ quitarFondo(); if(raster){ raster.remove(); raster = null; } if(D) D.lienzo = null; if(!f || !D || !D.rej) return; raster = sobreMapa(D.lienzo = lienzoDe(f), { zIndex: 5 }); }
 const CAPAS = [['ndvi', 'NDVI'], ['fcv', 'Cobertura'], ['atip', 'Atípicas'], ['fallas', 'Fallas'], ['color', 'Foto']];
 const esc = () => D && D.obs && D.obs[k] || null;
 const analisis = () => { const e = esc(); if(!e) return null; if(!e._an) e._an = MC.anomalias(D.rej, D.obs, k); return e._an; };
 const fallas = () => { const e = esc(); if(!e) return null; if(!e._fa) e._fa = MC.fallas(D.rej, D.obs.slice(0, k + 1), MC.COBERTURA); return e._fa; };
-let pideColor = 0;
-async function rgbDe(e){
-  if(e._rgb) return e._rgb; const r = D.rej, n = r.w * r.h;
-  if(e.color){ const im = new Image(); im.src = 'data:image/jpeg;base64,' + e.color; await im.decode(); const c = h('canvas', { width: r.w, height: r.h }), g = c.getContext('2d'); g.drawImage(im, 0, 0); const d = g.getImageData(0, 0, r.w, r.h).data; return e._rgb = i => [d[i * 4], d[i * 4 + 1], d[i * 4 + 2]]; }
-  await lectorTIFF(); const d = await MC.leerColor(e.visual, r); if(d.length < n * 3) throw new Error('corto'); return e._rgb = i => [d[i * 3], d[i * 3 + 1], d[i * 3 + 2]];
+let pideColor = 0, contraste = false;
+/* Mismo rango para todas las fechas: así los colores se pueden comparar entre ellas */
+const rangoSerie = () => D.rango || (D.rango = MC.percentiles(D.obs.filter(o => !o.dudosa).map(o => Float32Array.from(o.px, v => v ? MC.abrir(v) : NaN)), D.rej.mascara));
+
+let cargaFotos = null; const guion = (src, listo) => new Promise((si, no) => { const x = h('script', { src }); x.onload = () => si(listo()); x.onerror = () => { x.remove(); no(new Error(src)); }; document.head.append(x); });
+const fotosEjemplo = () => cargaFotos || (cargaFotos = guion('js/demo-fotos.js?v=' + VERSION, () => window.MC_DEMO_FOTOS).catch(e => { cargaFotos = null; throw e; }));
+async function pixelesJPG(b64, w, a){ const im = new Image(); im.src = 'data:image/jpeg;base64,' + b64; await im.decode(); const c = h('canvas', { width: w, height: a }), g = c.getContext('2d'); g.drawImage(im, 0, 0); return g.getImageData(0, 0, w, a).data; }
+async function fondoDe(e, datos){
+  const r = MC.entorno(datos.rej); let d, n = 3; if(e.color){ d = await pixelesJPG((await fotosEjemplo())[e.id], r.w, r.h); n = 4; } else{ await lectorTIFF(); d = await MC.leerEntorno(e.visual, r); }
+  if(!datos.vistaEnt) datos.vistaEnt = vistaDe(r); return pintarEn(datos.vistaEnt, i => d[i * n] + d[i * n + 1] + d[i * n + 2] ? [d[i * n], d[i * n + 1], d[i * n + 2]] : null);
+}
+async function interiorDe(e, r){
+  if(e.color){ const d = await pixelesJPG(e.color, r.w, r.h); return i => [d[i * 4], d[i * 4 + 1], d[i * 4 + 2]]; }
+  await lectorTIFF(); const d = await MC.leerColor(e.visual, r); if(d.length < r.w * r.h * 3) throw new Error('corto'); return i => [d[i * 3], d[i * 3 + 1], d[i * 3 + 2]];
+}
+/* Foto de una fecha: { lote, fondo }. Sin alrededores se muestra igual el lote. */
+function fotoDe(e){
+  const datos = D; if(!e._foto){ e._foto = Promise.all([interiorDe(e, datos.rej), fondoDe(e, datos).catch(() => null)]).then(([lote, fondo]) => e._lista = { lote, fondo }); e._foto.catch(() => { e._foto = null; }); } return e._foto;
 }
 async function pintarCapa(){
+  if(cmp) return;
   gZonas.clearLayers(); const e = esc(), ly = $('leyenda'), turno = ++pideColor; $('dock').hidden = !e; if(!e){ pintarRaster(null); return; }
   const conFoco = $('capas').contains(document.activeElement);
   $('capas').replaceChildren(...CAPAS.map(([c, t]) => h('button', { type: 'button', role: 'radio', 'aria-checked': String(c === capa), class: c === capa ? 'on' : '', on: { click: () => { capa = c; pintarCapa(); } } }, t))); if(conFoco) $('capas').querySelector('.on').focus({ preventScroll: true });
   $('fecha').replaceChildren(fecha(e.d), h('small', {}, e.dudosa ? 'posible bruma' : e.limpio < .99 ? num(e.limpio * 100) + ' % visible' : 'sin nubes')); $('fPrev').disabled = k <= 0; $('fNext').disabled = k >= D.obs.length - 1; pintarTiempo(e);
   const muestra = c => h('em', { style: 'background:' + c }), rampa = (a, b) => [h('span', {}, a), h('i', { style: 'background:' + CSS_RAMPA }), h('span', {}, b)];
-  if(capa === 'ndvi'){ pintarRaster(i => e.px[i] ? color(MC.abrir(e.px[i]) / .9) : null); ly.replaceChildren(h('b', {}, 'NDVI'), ...rampa('0', '0,9')); }
+  if(capa === 'ndvi'){ const [a, b] = contraste ? rangoSerie() : [0, .9]; pintarRaster(i => e.px[i] ? color((MC.abrir(e.px[i]) - a) / (b - a)) : null); ly.replaceChildren(h('b', {}, 'NDVI'), ...rampa(num(a, a ? 2 : 0), num(b, contraste ? 2 : 1)), h('button', { type: 'button', class: 'enlace', 'aria-pressed': String(contraste), on: { click: () => { contraste = !contraste; pintarCapa(); $('leyenda').querySelector('button').focus({ preventScroll: true }); } } }, contraste ? 'Escala normal' : 'Resaltar cambios')); }
   if(capa === 'fcv'){ pintarRaster(i => e.px[i] ? color(MC.fcv(MC.abrir(e.px[i]), MC.COBERTURA)) : null); ly.replaceChildren(h('b', {}, 'Suelo cubierto'), ...rampa('0 %', '100 %')); }
   if(capa === 'atip'){ const a = analisis(); pintarRaster(i => a.marca[i] === -1 ? [226, 88, 20, 235] : a.marca[i] === 1 ? [0, 113, 227, 220] : e.px[i] ? [255, 255, 255, 40] : null); ly.replaceChildren(muestra('#E25814'), 'Por debajo', muestra('#0071E3'), 'Por encima'); a.zonas.forEach((z, i) => L.marker([z.lat, z.lon], { icon: L.divIcon({ className: 'marcaz' + (z.signo > 0 ? ' sube' : ''), html: String(i + 1) }), keyboard: false }).on('click', () => { elegirTab('cultivo'); const b = document.querySelector('[data-z="' + i + '"]'); if(b){ b.scrollIntoView({ block: 'center' }); b.focus(); } }).addTo(gZonas)); }
   if(capa === 'fallas'){ const f = fallas(); pintarRaster(i => f.marca[i] ? [226, 88, 20, 235] : e.px[i] ? [255, 255, 255, 40] : null); ly.replaceChildren(muestra('#E25814'), 'Cobertura baja repetida'); }
-  if(capa === 'color'){ pintarRaster(null); ly.replaceChildren('Color natural de Sentinel-2, 10 m por píxel'); try{ const f = await rgbDe(e); if(turno === pideColor && capa === 'color') pintarRaster(f); }catch(x){ if(turno === pideColor) ly.replaceChildren(EN_MARCO ? 'La vista previa no puede traer esta imagen' : 'No se pudo traer la imagen'); } }
+  if(capa === 'color'){
+    const ver = f => { pintarRaster(f.lote); pintarFondo(f.fondo); ly.replaceChildren(f.fondo ? 'Foto de Sentinel-2 de esta fecha' : 'Foto de esta fecha, solo dentro del lote'); };
+    if(e._lista) ver(e._lista); else{ // mientras llega, la anterior queda atenuada para que se note que no es de esta fecha
+      [raster, fondoFecha].forEach(x => x && x.getElement().classList.add('vieja')); if(raster && !fondoFecha) pintarRaster(null); D.lienzo = null; ly.replaceChildren('Cargando la foto del ' + fecha(e.d) + '…');
+      try{ const f = await fotoDe(e); if(turno === pideColor && capa === 'color' && !cmp) ver(f); }catch(x){ if(turno === pideColor){ pintarRaster(null); ly.replaceChildren('No se pudo traer la foto de esta fecha'); } } }
+  }
 }
-const irFecha = i => { if(!D || !D.obs || !D.obs.length) return; k = Math.max(0, Math.min(D.obs.length - 1, i)); pintarCapa(); if(tab === 'cultivo') pintarTab(true); };
+const irFecha = i => { if(!D || !D.obs || !D.obs.length) return; k = Math.max(0, Math.min(D.obs.length - 1, i)); pintarCapa(); if(tab === 'cultivo') pintarTab(true); if(cmp) fechaComparar(D.obs[k].d); };
 const saltar = i => { parar(); irFecha(i); };
 $('fPrev').onclick = () => saltar(k - 1); $('fNext').onclick = () => saltar(k + 1);
 
@@ -116,7 +142,7 @@ async function reproducir(){
   const yo = marcha = {}, datos = D, sirve = i => i < datos.obs.length && !datos.obs[i].dudosa, sig = i => { do i++; while(i < datos.obs.length && !sirve(i)); return i; };
   const sigue = () => marcha === yo && D === datos; verMarcha(); let fallos = 0, n = sig(k); if(n >= datos.obs.length){ n = sig(-1); irFecha(n); n = sig(n); }
   while(n < datos.obs.length){
-    const t = performance.now(); let lista = true; if(capa === 'color') lista = await rgbDe(datos.obs[n]).then(() => true, () => false); if(!sigue()) break;
+    const t = performance.now(); let lista = true; if(capa === 'color') { lista = await fotoDe(datos.obs[n]).then(() => true, () => false); if(sigue()){ const m = sig(n); if(m < datos.obs.length) fotoDe(datos.obs[m]).catch(() => {}); } } if(!sigue()) break;
     await espera(Math.max(30, 800 / velocidad - (performance.now() - t))); if(!sigue()) break;
     if(lista || capa !== 'color'){ irFecha(n); fallos = 0; } else if(++fallos === 3){ aviso('No se pudieron traer las fotos de esta serie.'); break; }
     n = sig(n);
@@ -129,6 +155,96 @@ $('tiempo').addEventListener('input', e => { parar(); const v = +e.target.value,
 $('tiempo').addEventListener('keydown', e => { const n = { ArrowLeft: k - 1, ArrowDown: k - 1, ArrowRight: k + 1, ArrowUp: k + 1, PageDown: k - 5, PageUp: k + 5, Home: 0, End: Infinity }[e.key]; if(n === undefined) return; e.preventDefault(); saltar(n); });
 document.addEventListener('visibilitychange', () => { if(document.hidden) parar(); });
 
+/* ---------- Comparar bandas, fechas y satélites ---------- */
+const CAT = MC.CATALOGO, GRISES = [[0, [18, 18, 20]], [1, [250, 250, 250]]], AZULES = [[0, [247, 240, 224]], [.5, [122, 178, 208]], [1, [12, 58, 122]]], CALIDOS = [[0, [255, 240, 206]], [.5, [240, 146, 60]], [1, [126, 22, 24]]];
+const rampaDe = c => c.t === 'temp' ? CALIDOS : c === CAT.ndmi ? AZULES : c.t === 'indice' ? RAMPA : GRISES;
+const enRampa = (R, t) => { t = Math.max(0, Math.min(1, t)); let i = 1; while(R[i][0] < t) i++; const [a, p] = R[i - 1], [b, q] = R[i], u = (t - a) / (b - a); return p.map((v, j) => Math.round(v + (q[j] - v) * u)); };
+const cssRampa = R => 'linear-gradient(90deg,' + R.map(([t, c]) => `rgb(${c}) ${t * 100}%`).join(',') + ')';
+const valor = (c, v) => c.t === 'temp' ? num(v, 1) + ' °C' : c.t === 'db' ? num(v, 1) + ' dB' : num(v, c.t === 'banda' ? 3 : 2);
+let cargaB = null; const bandasEjemplo = () => window.MC_DEMO_BANDAS ? Promise.resolve(window.MC_DEMO_BANDAS) : cargaB || (cargaB = new Promise((si, no) => { const s = h('script', { src: 'js/demo-bandas.js?v=' + VERSION }); s.onload = () => si(window.MC_DEMO_BANDAS); s.onerror = () => { cargaB = null; s.remove(); no(new MC.Aviso('No se pudieron cargar las bandas del ejemplo.')); }; document.head.append(s); }));
+const bin = (t, T) => { const u = deB64(t); return new T(u.buffer); };
+/* Fechas que se pueden elegir para una capa. En la vista previa, solo las que trae el ejemplo */
+function fechasDe(cl){
+  const f = CAT[cl].f, ej = cmp.ej; if(f === 'ls') return cmp.ls || []; const l = f === 's2' ? D.obs : D.s1 || [];
+  return EN_MARCO && cl !== 'ndvi' ? l.filter(o => ej && ej[f][o.id]) : l;
+}
+async function prepararLandsat(avance){
+  if(cmp.ls) return; const yo = cmp; let l;
+  if(EN_MARCO) l = Object.entries(yo.ej.ls).map(([id, x]) => ({ id, d: x.d, limpio: x.limpio, claro: deB64(x.claro) })).sort((a, b) => a.d - b.d);
+  else{ const o = D.obs, desde = MC.iso(Math.min(o[0].d, o[o.length - 1].d - 365)), hasta = MC.iso(MC.hoy()); await lectorTIFF(); l = D.landsat || await (yo.buscaLS = yo.buscaLS || MC.buscarLS(lote().anillo, D.rej, desde, hasta, avance, yo.corte.signal).finally(() => { yo.buscaLS = null; })); if(cmp === yo) D.landsat = l; }
+  if(!l.length) throw new MC.Aviso('Landsat no tiene fechas despejadas en este lote.'); yo.ls = l;
+}
+function traerBanda(f, e, b){
+  const cl = f + e.id + b; D.bandas = D.bandas || new Map(); if(D.bandas.has(cl)) return D.bandas.get(cl);
+  const x = cmp.ej && cmp.ej[f][e.id], rej = D.rej, s = cmp.corte.signal; let p;
+  if(x && x[b]) p = Promise.resolve(f === 's2' ? (a => MC.abrirBanda(a, a.length === rej.w * rej.h ? 1 : 2, rej, 0))(bin(x[b], Uint16Array)) : f === 's1' ? Float32Array.from(bin(x[b], Int16Array), v => v === -32768 ? NaN : v / 100) : MC.abrirLS(bin(x[b], Uint16Array), e.claro, b));
+  else p = lectorTIFF().then(() => (f === 's2' ? MC.bandaS2 : f === 's1' ? MC.bandaS1 : MC.bandaLS)(e, b, rej, s));
+  const mapaB = D.bandas; p = p.then(a => f === 's2' ? a.map((v, i) => e.px[i] ? v : NaN) : a); mapaB.set(cl, p); p.catch(() => mapaB.delete(cl)); return p;
+}
+async function traerCapa(cl, e){ const c = CAT[cl]; if(cl === 'ndvi') return [Float32Array.from(e.px, v => v ? MC.abrir(v) : NaN)]; const b = await Promise.all(c.b.map(n => traerBanda(c.f, e, n))); return c.t === 'rgb' ? b : [MC.combinar(c, b)]; }
+const cercanaI = (l, d) => l.reduce((m, o, i) => m < 0 || Math.abs(o.d - d) < Math.abs(l[m].d - d) ? i : m, -1);
+/* Cambia la capa o la fecha de un lado; si falla, ese lado vuelve a lo que tenía */
+async function ponerLado(n, cl, d){
+  const yo = cmp, L0 = yo.lados[n], turno = ++L0.turno; L0.cl = cl; L0.d = d; L0.espera = 'Cargando…'; pintarComparador();
+  try{
+    if(CAT[cl].f === 'ls') await prepararLandsat((a, b) => { if(cmp === yo && L0.turno === turno){ L0.espera = 'Buscando fechas despejadas, ' + a + ' de ' + b; pintarComparador(); } });
+    if(cmp !== yo || L0.turno !== turno) return; const l = fechasDe(cl); if(!l.length) throw new MC.Aviso(CAT[cl].f === 's1' ? 'Este lote no tiene fechas de radar.' : 'No hay fechas para esta capa.');
+    const e = l[cercanaI(l, d)], a = await traerCapa(cl, e); if(cmp !== yo || L0.turno !== turno) return; if(!a.some(x => x.some((v, i) => D.rej.mascara[i] && Number.isFinite(v)))) throw new MC.Aviso('Esa fecha no tiene datos en el lote.');
+    L0.listo = { cl, e, a }; // L0.d sigue siendo la fecha pedida, para volver a ella al cambiar de satélite
+  }catch(x){ if(cmp !== yo || L0.turno !== turno) return; aviso(x instanceof MC.Aviso ? x.message : 'No se pudo traer esa capa. Revisa tu conexión.'); if(L0.listo){ L0.cl = L0.listo.cl; L0.d = L0.listo.e.d; } else{ L0.espera = null; return ponerLado(n, 'ndvi', D.obs[k].d); } }
+  L0.espera = null; pintarComparador(); pintarLados();
+}
+function pintarLados(){
+  const [A, B] = cmp.lados.map(l => l.listo), igual = A && B && A.cl === B.cl, m = D.rej.mascara;
+  cmp.lados.forEach((l, n) => { const x = l.listo; if(!x) return; const c = CAT[x.cl], rango = j => c.r || MC.percentiles(igual ? [A.a[j], B.a[j]] : [x.a[j]], m), R = rampaDe(c), rs = x.a.map((v, j) => rango(j)); l.rango = rs[0];
+    if(l.capa) l.capa.remove(); l.capa = sobreMapa(lienzoDe(i => { if(!Number.isFinite(x.a[0][i])) return null; const t = x.a.map((v, j) => Math.max(0, Math.min(1, (v[i] - rs[j][0]) / (rs[j][1] - rs[j][0])))); return c.t === 'rgb' ? t.map(v => Math.round(v * 255)) : enRampa(R, t[0]); }), { pane: 'lado' + n }); });
+  recortar(); leerComparacion();
+}
+/* El radar se promedia en potencia, no en decibeles, igual que en la gráfica */
+const mediaDe = x => CAT[x.cl].t === 'db' ? 10 * Math.log10(MC.mediaLote(x.a[0].map(v => 10 ** (v / 10)), D.rej.mascara)) : MC.mediaLote(x.a[0], D.rej.mascara);
+function leerComparacion(){
+  const [A, B] = cmp.lados.map(l => l.listo), t = []; if(!A || !B) return;
+  cmp.lados.forEach((l, n) => { const c = CAT[l.listo.cl], z = $('cmpEscala' + n); z.replaceChildren(...(c.t === 'rgb' ? [h('span', {}, c.que)] : [h('b', {}, valor(c, mediaDe(l.listo))), h('i', { style: 'background:' + cssRampa(rampaDe(c)) }), h('span', {}, num(l.rango[0], c.t === 'indice' ? 1 : c.t === 'banda' ? 2 : 0) + ' a ' + num(l.rango[1], c.t === 'indice' ? 1 : c.t === 'banda' ? 2 : 0))])); });
+  const a = CAT[A.cl], b = CAT[B.cl], dias = Math.abs(A.e.d - B.e.d);
+  if(a.t === 'rgb' || b.t === 'rgb') t.push('Arrastra la cortina para ver los mismos surcos en las dos capas.');
+  else if(A.cl === B.cl){ const v = mediaDe(B) - mediaDe(A); t.push(dias ? 'De A a B el promedio cambia ' + (v > 0 ? '+' : '') + valor(a, v) + '.' : 'Es la misma capa y fecha. Cambia una de las dos.'); }
+  else{ const r = MC.correlacion(A.a[0], B.a[0], D.rej.mascara); if(Number.isFinite(r)) t.push((Math.abs(r) >= .7 ? 'Muestran un patrón muy parecido' : Math.abs(r) >= .4 ? 'Coinciden en parte' : 'Muestran patrones distintos') + (r < -.4 ? ', pero al revés' : '') + ' (correlación ' + num(r, 2) + ').'); }
+  if(A.cl !== B.cl && dias) t.push('Hay ' + dias + (dias === 1 ? ' día' : ' días') + ' entre las dos.'); if(a.f !== b.f){ if(a.t === 'indice' && b.t === 'indice') t.push('Son sensores distintos: compara el patrón, no el valor exacto.'); }
+  $('cmpNota').textContent = t.join(' ');
+}
+function pintarComparador(){
+  cmp.lados.forEach((l, n) => { const s = $('cmpCapa' + n), f = $('cmpFecha' + n);
+    if(!s.options.length) for(const g in MC.FUENTES) s.append(h('optgroup', { label: MC.FUENTES[g] }, Object.entries(CAT).filter(([, c]) => c.f === g).map(([cl, c]) => h('option', { value: cl }, c.n)))); s.value = l.cl;
+    const o = fechasDe(l.cl), firma = CAT[l.cl].f + o.length + (o[0] ? o[0].id : ''); if(f.dataset.firma !== firma){ f.dataset.firma = firma; f.replaceChildren(...[...o].reverse().map(e => h('option', { value: e.d }, fecha(e.d) + (e.dudosa ? ', posible bruma' : '')))); }
+    f.disabled = !o.length; if(o.length) f.value = o[cercanaI(o, l.d)].d; $('cmpEscala' + n).classList.toggle('cargando', !!l.espera); if(l.espera) $('cmpEscala' + n).replaceChildren(h('span', {}, l.espera)); });
+}
+function recortar(){
+  if(!cmp) return; const t = mapa.getSize(), x = cmp.x * t.x, a = mapa.containerPointToLayerPoint([0, 0]), b = mapa.containerPointToLayerPoint([t.x, t.y]), m = a.x + x, cor = (x0, x1) => `rect(${a.y}px,${x1}px,${b.y}px,${x0}px)`;
+  mapa.getPane('lado0').style.clip = cor(a.x, m); mapa.getPane('lado1').style.clip = cor(m, b.x); $('cortina').style.left = x + 'px'; $('asaCortina').setAttribute('aria-valuenow', Math.round(cmp.x * 100));
+}
+/* Pone la cortina sobre el centro del lote */
+const centrarCortina = () => { const p = mapa.latLngToContainerPoint(L.latLngBounds(aL(lote().anillo)).getCenter()), t = mapa.getSize(); cmp.x = Math.max(.05, Math.min(.95, p.x / t.x)); $('cortina').style.setProperty('--y', Math.max(110, Math.min(t.y * .6, p.y)) + 'px'); recortar(); };
+async function comparar(){
+  if(cmp){ salirComparar(); return; } if(!D || !D.obs || !D.obs.length) return; parar(); cerrarPops(); const d = D.obs[k].d;
+  const yo = cmp = { lados: [{ turno: 0 }, { turno: 0 }], x: .5, corte: new AbortController(), ls: null, ej: null };
+  if(raster){ raster.remove(); raster = null; } quitarFondo(); gZonas.clearLayers(); for(const n of [0, 1]) if(!mapa.getPane('lado' + n)) mapa.createPane('lado' + n).style.zIndex = 350;
+  document.body.classList.add('comparando'); $('cortina').hidden = false; if(movil()) plegar(true); yo.centrar = true; verLote(); centrarCortina();
+  yo.lados[0].cl = 'ndvi'; yo.lados[1].cl = 'infra'; yo.lados[0].d = yo.lados[1].d = d;
+  if(lote().ejemplo) yo.ej = await bandasEjemplo().catch(() => null); if(cmp !== yo) return;
+  ponerLado(0, 'ndvi', d); ponerLado(1, 'infra', d); $('cmpCapa1').focus({ preventScroll: true });
+}
+function salirComparar(){
+  if(!cmp) return; const c = cmp; cmp = null; c.corte.abort(); c.lados.forEach(l => l.capa && l.capa.remove()); document.body.classList.remove('comparando'); $('cortina').hidden = true; pintarCapa();
+}
+/* Tocar la gráfica o cambiar de fecha mueve el lado B, o el A si B no es Sentinel-2 */
+function fechaComparar(d){ const n = CAT[cmp.lados[1].cl].f === 's2' ? 1 : CAT[cmp.lados[0].cl].f === 's2' ? 0 : -1; if(n >= 0) ponerLado(n, cmp.lados[n].cl, d); }
+$('compararBtn').onclick = comparar; $('cmpCerrar').onclick = () => { salirComparar(); $('compararBtn').focus({ preventScroll: true }); };
+$('cmpCambiar').onclick = () => { cmp.lados.reverse(); cmp.lados.forEach(l => { if(l.capa){ l.capa.remove(); l.capa = null; } }); pintarComparador(); pintarLados(); };
+for(const n of [0, 1]){ $('cmpCapa' + n).onchange = e => ponerLado(n, e.target.value, cmp.lados[n].d); $('cmpFecha' + n).onchange = e => ponerLado(n, cmp.lados[n].cl, +e.target.value); }
+mapa.on('move zoom viewreset resize', recortar); mapa.on('zoomend moveend', () => { if(cmp && cmp.centrar){ cmp.centrar = false; centrarCortina(); } });
+{ const a = $('asaCortina'); let en = false; a.addEventListener('pointerdown', e => { en = true; a.setPointerCapture(e.pointerId); e.preventDefault(); a.focus({ preventScroll: true }); }); a.addEventListener('pointermove', e => { if(!en || !cmp) return; cmp.centrar = false; cmp.x = Math.max(.02, Math.min(.98, e.clientX / innerWidth)); recortar(); }); a.addEventListener('pointerup', () => { en = false; }); a.addEventListener('pointercancel', () => { en = false; });
+  a.addEventListener('keydown', e => { const v = { ArrowLeft: -.02, ArrowRight: .02 }[e.key]; if(!v || !cmp) return; e.preventDefault(); cmp.x = Math.max(.02, Math.min(.98, cmp.x + v)); recortar(); }); }
+
 /* ---------- Datos del lote ---------- */
 const deB64 = t => Uint8Array.from(atob(t), c => c.charCodeAt(0));
 function datosEjemplo(){ const c0 = MC.dia(DEMO.clima.desde); return { rej: { ...DEMO.rej, mascara: deB64(DEMO.rej.mascara) }, escenas: DEMO.escenas.map(e => ({ ...e, px: deB64(e.px) })), consultadas: DEMO.consultadas, s1: DEMO.s1, clima: DEMO.clima.et0.map((v, i) => ({ d: c0 + i, et0: v, lluvia: DEMO.clima.lluvia[i], ...(c0 + i >= HOY_DEMO ? { pron: true } : {}) })), desde: '2025-10-01', hasta: '2026-12-25', hoy: HOY_DEMO }; }
@@ -136,7 +252,7 @@ function datosEjemplo(){ const c0 = MC.dia(DEMO.clima.desde); return { rej: { ..
 const cortes = obs => { const u = obs.filter(o => !o.dudosa), r = []; for(let i = 1; i < u.length; i++) if(u[i - 1].ndvi - u[i].ndvi >= .25 && u[i].ndvi < .35) r.push(Math.round((u[i - 1].d + u[i].d) / 2)); return r; };
 function armar(x){ if(!x) return null; const o = { ...x }; o.obs = MC.depurar((x.escenas || []).filter(e => e.px)); o.rec = o.obs.length >= 2 ? MC.reconstruir(o.obs, x.s1 || []) : null; o.cortes = cortes(o.obs); return o; }
 async function activar(id, enfocar = true){
-  parar(); if(trabajo) trabajo.abort(); S.activo = id; guardar(); D = null; k = -1; F = null; pintarLotes(); pintarPanel(); pintarCapa(); if(enfocar) verLote();
+  parar(); salirComparar(); if(trabajo) trabajo.abort(); S.activo = id; guardar(); D = null; k = -1; F = null; pintarLotes(); pintarPanel(); pintarCapa(); if(enfocar) verLote();
   const l = lote(); if(!l) return; const g = await MC.traerDatos(id); if(S.activo !== id) return; D = armar(g || (l.ejemplo ? datosEjemplo() : null)); if(D) k = D.obs.length - 1; pintarPanel(); pintarCapa();
 }
 let cargaT = null; const lectorTIFF = () => window.GeoTIFF ? Promise.resolve() : cargaT || (cargaT = new Promise((si, no) => { const s = h('script', { src: 'vendor/geotiff.js?v=3.0.5' }); s.onload = si; s.onerror = () => { cargaT = null; s.remove(); no(new MC.Aviso('No se pudo cargar el lector de imágenes.')); }; document.head.append(s); }));
@@ -154,7 +270,7 @@ async function consultar(desde, hasta){
       MC.cargarClima(l.anillo, desde, hasta, s).catch(e => { if(e.name === 'AbortError') throw e; falloC = e instanceof MC.Aviso ? e.message : 'No se pudo leer el clima.'; return []; })]);
     const x = { firma, rej: o.rej, escenas: o.escenas, consultadas: o.escenas.length, s1: r, clima: c, desde, hasta, hoy: Math.min(MC.hoy(), MC.dia(hasta)), falloR, falloC };
     if(!S.lotes.some(q => q.id === id)) return; await MC.guardarDatos(id, x);
-    if(S.activo === id){ D = armar(x); k = D.obs.length - 1; pintarPanel(); pintarCapa(); if(!D.obs.length) aviso('No hubo fechas despejadas en ese periodo. Prueba con uno más largo.'); else if(falloC) aviso(falloC); }
+    if(S.activo === id){ salirComparar(); D = armar(x); k = D.obs.length - 1; pintarPanel(); pintarCapa(); if(!D.obs.length) aviso('No hubo fechas despejadas en ese periodo. Prueba con uno más largo.'); else if(falloC) aviso(falloC); }
   }catch(e){ if(e.name !== 'AbortError' && !s.aborted) aviso(e instanceof MC.Aviso ? e.message : 'No se pudieron leer las imágenes. Revisa tu conexión y vuelve a intentarlo.'); }
   finally{ if(trabajo === mi){ trabajo = null; $('avance').hidden = true; } }
 }
@@ -309,7 +425,7 @@ function menuLotes(){
 }
 let dib = null;
 function dibujar(l){
-  parar(); if(dib) terminarDibujo(); document.body.classList.add('dibujando'); pintarRaster(null); gZonas.clearLayers(); const g = L.layerGroup().addTo(mapa); dib = { l, p: l ? l.anillo.map(q => [...q]) : [], g }; $('dibujo').hidden = false; dibujarPuntos(); if(l) verLote(); else if(EN_MARCO) aviso('En la vista previa solo se ve el mapa alrededor del ejemplo.'); }
+  parar(); salirComparar(); if(dib) terminarDibujo(); document.body.classList.add('dibujando'); pintarRaster(null); gZonas.clearLayers(); const g = L.layerGroup().addTo(mapa); dib = { l, p: l ? l.anillo.map(q => [...q]) : [], g }; $('dibujo').hidden = false; dibujarPuntos(); if(l) verLote(); else if(EN_MARCO) aviso('En la vista previa solo se ve el mapa alrededor del ejemplo.'); }
 $('marcarBtn').onclick = () => { cerrarPops(); dibujar(); };
 function dibujarPuntos(){ const { p, g } = dib; g.clearLayers(); const linea = L.polygon(aL(p), { color: '#fff', weight: 2.5, fillColor: '#0071E3', fillOpacity: .22, interactive: false }).addTo(g);
   p.forEach((q, i) => L.marker([q[1], q[0]], { draggable: true, icon: L.divIcon({ className: 'vertice' }) }).on('drag', e => { p[i] = [e.latlng.lng, e.latlng.lat]; linea.setLatLngs(aL(p)); textoDib(); }).on('click', () => { if(i === 0 && !$('dibListo').disabled) $('dibListo').click(); }).addTo(g)); textoDib(); }
@@ -344,7 +460,7 @@ const POPS = [['lotesBtn', 'lotesPop'], ['menuBtn', 'menuPop']];
 function cerrarPops(){ for(const [b, p] of POPS){ $(p).classList.remove('show'); $(b).setAttribute('aria-expanded', 'false'); } }
 for(const [b, p] of POPS) $(b).onclick = e => { e.stopPropagation(); const ab = $(p).classList.contains('show'); cerrarPops(); if(ab) return; if(p === 'lotesPop') menuLotes(); $(p).classList.add('show'); $(b).setAttribute('aria-expanded', 'true'); };
 document.addEventListener('pointerdown', e => { if(!e.target.closest('.pop,#lotesBtn,#menuBtn')) cerrarPops(); });
-document.addEventListener('keydown', e => { if(e.key === 'Escape'){ if($('modalBg').classList.contains('show')) cerrarModal(); else if(dib) $('dibCancelar').click(); else cerrarPops(); return; } if(e.target.closest('input,select,textarea,[role=tablist]') || $('modalBg').classList.contains('show') || dib || e.ctrlKey || e.metaKey) return; if(e.key === ',') saltar(k - 1); if(e.key === '.') saltar(k + 1); if(e.key === ' ' && e.target === document.body){ e.preventDefault(); reproducir(); } });
+document.addEventListener('keydown', e => { if(e.key === 'Escape'){ if($('modalBg').classList.contains('show')) cerrarModal(); else if(dib) $('dibCancelar').click(); else if(cmp && !document.querySelector('.pop.show')) salirComparar(); else cerrarPops(); return; } if(e.target.closest('input,select,textarea,[role=tablist]') || $('modalBg').classList.contains('show') || dib || e.ctrlKey || e.metaKey) return; if(e.key === ',') saltar(k - 1); if(e.key === '.') saltar(k + 1); if(e.key === ' ' && e.target === document.body){ e.preventDefault(); reproducir(); } });
 $('centrarBtn').onclick = verLote;
 $('ubicarBtn').onclick = () => { if(!navigator.geolocation || EN_MARCO){ aviso('La ubicación no está disponible aquí.'); return; } navigator.geolocation.getCurrentPosition(p => mapa.setView([p.coords.latitude, p.coords.longitude], 17), () => aviso('No se pudo saber dónde estás. Revisa el permiso de ubicación.'), { enableHighAccuracy: true, timeout: 12000 }); };
 $('buscarBtn').onclick = () => { const q = entrada({ type: 'search', placeholder: 'Palmira, o 3.567, -76.348', 'data-foco': true }), r = h('ul', { class: 'filas' }), ir = (a, b) => { cerrarModal(); mapa.setView([a, b], 15); };
@@ -378,7 +494,7 @@ async function compartirApp(){
   try{ await navigator.share({ title: 'Mi Cultivo', text: 'Mira el vigor y el agua de tus lotes desde el satélite:', url: URL_APP }); }catch(e){ if(e && e.name !== 'AbortError') aviso('No se pudo compartir'); }
 }
 async function compartirLote(){
-  cerrarPops(); const l = lote(), b = await tarjetaLote().catch(() => null); if(!b){ aviso('Este lote aún no tiene imágenes para compartir.'); return; }
+  cerrarPops(); salirComparar(); const l = lote(), b = await tarjetaLote().catch(() => null); if(!b){ aviso('Este lote aún no tiene imágenes para compartir.'); return; }
   const f = new File([b], 'mi-cultivo-' + limpio(l.nombre) + '.png', { type: 'image/png' });
   if(!EN_MARCO && navigator.canShare && navigator.canShare({ files: [f] })){ try{ await navigator.share({ files: [f], title: l.nombre }); }catch(e){ if(e && e.name !== 'AbortError') aviso('No se pudo compartir la imagen'); } return; }
   try{ await navigator.clipboard.write([new ClipboardItem({ 'image/png': b })]); aviso('Imagen del lote copiada'); }catch(e){ if(EN_MARCO) aviso('La vista previa no permite copiar la imagen.'); else{ bajar(b, f.name); aviso('Imagen del lote descargada'); } }
@@ -398,7 +514,7 @@ async function instalar(){
 $('mInstalar').onclick = $('instalarBtn').onclick = instalar; verInstalar();
 const listaUl = a => h('ul', {}, a.map(t => h('li', {}, t))), enl = (t, u) => h('a', { href: u, target: '_blank', rel: 'noopener' }, t);
 $('mNovedades').onclick = () => { cerrarPops(); modal('Novedades', NOVEDADES.flatMap(n => [h('h3', {}, n.v + ' ', h('small', {}, n.f)), listaUl(n.l)]), [boton('Listo', cerrarModal, 'primary')]); };
-$('mAcerca').onclick = () => { cerrarPops(); modal('Mi Cultivo', [h('p', {}, 'Versión ' + VERSION + ', prototipo. Hecho por ', h('strong', {}, 'José Luciano Mejía Arias'), '.'), $('tRedes').content.cloneNode(true), h('h3', {}, 'Datos'), h('p', {}, 'Contiene datos modificados de Copernicus Sentinel, servidos por ', enl('Earth Search', 'https://earth-search.aws.element84.com/v1'), ' y ', enl('Planetary Computer', 'https://planetarycomputer.microsoft.com'), '. Clima de ', enl('Open-Meteo', 'https://open-meteo.com'), ' (CC BY 4.0).'), h('h3', {}, 'Privacidad'), h('p', {}, 'Tus lotes, notas y fotos se quedan en este dispositivo. Para consultar imágenes y clima se envía el contorno del lote o su ubicación a esos servicios.')], [boton('Listo', cerrarModal, 'primary')]); };
+$('mAcerca').onclick = () => { cerrarPops(); modal('Mi Cultivo', [h('p', {}, 'Versión ' + VERSION + ', prototipo. Hecho por ', h('strong', {}, 'José Luciano Mejía Arias'), '.'), $('tRedes').content.cloneNode(true), h('h3', {}, 'Datos'), h('p', {}, 'Contiene datos modificados de Copernicus Sentinel, servidos por ', enl('Earth Search', 'https://earth-search.aws.element84.com/v1'), ' y ', enl('Planetary Computer', 'https://planetarycomputer.microsoft.com'), '. Landsat 8 y 9, cortesía del U.S. Geological Survey. Clima de ', enl('Open-Meteo', 'https://open-meteo.com'), ' (CC BY 4.0).'), h('h3', {}, 'Privacidad'), h('p', {}, 'Tus lotes, notas y fotos se quedan en este dispositivo. Para consultar imágenes y clima se envía el contorno del lote o su ubicación a esos servicios.')], [boton('Listo', cerrarModal, 'primary')]); };
 $('mMetodos').onclick = () => { cerrarPops(); modal('Cómo se calcula', [h('h3', {}, 'Vigor y cobertura'), h('p', {}, 'NDVI de Sentinel-2 a 10 m, sin nubes ni sombras. La cobertura es lineal entre un NDVI de 0,15 (suelo) y 0,85 (cubierto); son valores de partida.'), h('h3', {}, 'Fechas con nubes'), h('p', {}, 'Se interpola entre fechas despejadas y se prueba si el radar lo mejora. El error se mide ocultando cada fecha junto con las de 15 días alrededor.'), h('h3', {}, 'Zonas atípicas'), h('p', {}, 'Un bosque de aislamiento puntúa cada píxel. Se muestran grupos de 4 píxeles o más que difieren al menos 0,08 de NDVI.'), h('h3', {}, 'Agua'), h('p', {}, 'Coeficiente dual de FAO-56. El Kcb sale de la cobertura y la altura (Allen y Pereira, 2009). El balance empieza con el suelo lleno y no descuenta escorrentía.'), h('h3', {}, 'Despoblación'), h('p', {}, 'Se separan plantas y suelo por color, se buscan surcos rectos y se suman los tramos vacíos más largos que el límite que elijas.'), h('h3', {}, 'Cosecha'), h('p', {}, 'Regresión ridge con tus registros. El error se mide dejando una cosecha fuera cada vez.'), h('h3', {}, 'Lo que falta'), h('p', {}, 'Ningún resultado se ha validado en campo todavía. Úsalo para decidir dónde mirar.')], [boton('Listo', cerrarModal, 'primary')]); };
 
 /* ---------- Celular: subir y bajar el panel ---------- */
